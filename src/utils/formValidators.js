@@ -27,7 +27,7 @@ export const validateMinLength = (val, min, fieldName = "This field") => {
 export const validatePhone = (phone) => {
   if (!phone || !phone.trim()) return "Phone number is required";
   // Allows international or US format
-  const regex = /^[\+]?[(]?[0-9]{3}[)]?[-\s\.]?[0-9]{3}[-\s\.]?[0-9]{4,6}$/;
+  const regex = /^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/;
   if (!regex.test(phone.trim().replace(/\s+/g, ' '))) {
     return "Please enter a valid phone number (e.g. +1 (555) 012-3456)";
   }

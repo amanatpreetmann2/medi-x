@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import {
   getStoredAuth,
   setStoredAuth,
@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
       ? { ...(initialAuth.user || {}), ...latestPatient }
       : initialAuth.user || getPatientById('MX-1001')
   );
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
 
   // Sync with localStorage on changes
   const login = (userData) => {

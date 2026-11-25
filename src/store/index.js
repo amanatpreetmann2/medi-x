@@ -9,7 +9,7 @@ export const store = configureStore({
     medications: medicationsReducer,
     reports: reportsReducer
   },
-  devTools: process.env.NODE_ENV !== 'production'
+  devTools: import.meta.env.DEV
 });
 
 export default store;

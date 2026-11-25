@@ -13,7 +13,6 @@ import {
   Bell,
   Mail,
   User,
-  ShieldAlert,
   Layers
 } from "lucide-react";
 

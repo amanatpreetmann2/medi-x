@@ -18,8 +18,6 @@ import {
   AlertCircle
 } from "lucide-react";
 import {
-  toggleMedicationDose,
-  addMedication,
   getPatientById
 } from "../utils/hospitalStore";
 import PageHeader from "../components/PageHeader";

@@ -19,14 +19,11 @@ import {
   Layers,
   Compass,
   Database,
-  CheckCircle2,
   FileCheck2,
   Share2,
   Sun,
   Moon,
   Bell,
-  Code2,
-  ExternalLink,
   Sparkles,
   AlertCircle
 } from 'lucide-react';

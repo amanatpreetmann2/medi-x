@@ -9,14 +9,10 @@ import {
   X,
   CalendarCheck,
   CalendarX,
-  CalendarDays,
-  AlertCircle
+  CalendarDays
 } from "lucide-react";
 import {
-  getPatientById,
-  bookAppointment,
-  rescheduleAppointment,
-  cancelAppointment
+  getPatientById
 } from "../utils/hospitalStore";
 import { sendEmailNotification } from "../utils/emailService";
 import { useSelector, useDispatch } from "react-redux";

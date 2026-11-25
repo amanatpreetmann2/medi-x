@@ -29,7 +29,9 @@ export const medicationsSlice = createSlice({
       state.items = patient?.medications || [];
     },
     toggleDose: (state, action) => {
-      const { patientId, medId } = action.payload;
+      const payload = action.payload || {};
+      const patientId = typeof payload === 'object' ? payload.patientId : undefined;
+      const medId = typeof payload === 'object' ? payload.medId : payload;
       const targetPatientId = patientId || getActivePatientId();
       const existing = state.items.find((m) => m.id === medId);
       if (existing) {
@@ -43,7 +45,9 @@ export const medicationsSlice = createSlice({
       }
     },
     addMedicationItem: (state, action) => {
-      const { patientId, medicationData } = action.payload;
+      const payload = action.payload || {};
+      const patientId = payload.patientId;
+      const medicationData = payload.medicationData || payload;
       const targetPatientId = patientId || getActivePatientId();
       const persisted = addInStore(targetPatientId, medicationData);
       if (persisted) {

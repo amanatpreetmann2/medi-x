@@ -38,7 +38,7 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
   };
 
   // Submit handler passed to useForm
-  const handleBookingSubmit = async (values) => {
+  const handleBookingSubmit = async (values, formHelpers) => {
     setIsSuccess(true);
     setTimeout(() => {
       if (onConfirm) {
@@ -52,7 +52,9 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
         });
       }
       setIsSuccess(false);
-      resetForm();
+      if (formHelpers && typeof formHelpers.resetForm === 'function') {
+        formHelpers.resetForm();
+      }
       onClose();
     }, 1200);
   };
@@ -80,6 +82,11 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
     handleBookingSubmit
   );
 
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -95,7 +102,7 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
         zIndex: 9999,
         padding: '20px'
       }}
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         style={{
@@ -122,7 +129,7 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             style={{ border: 'none', background: '#F1F5F9', color: '#64748B', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <X size={18} />
