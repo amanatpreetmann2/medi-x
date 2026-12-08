@@ -14,9 +14,14 @@ import {
   FileText,
   X,
   Pill,
+  CheckCircle2,
   AlertCircle
 } from "lucide-react";
-import { getPatientById } from "../utils/hospitalStore";
+import {
+  toggleMedicationDose,
+  addMedication,
+  getPatientById
+} from "../utils/hospitalStore";
 import PageHeader from "../components/PageHeader";
 import { useSelector, useDispatch } from "react-redux";
 import {
@@ -43,14 +48,11 @@ export default function Medications({ user: propUser, showToast: propShowToast }
 
   // Date navigation state
   const [selectedDateOffset, setSelectedDateOffset] = useState(0); 
-  // Pagination
-const MEDS_PER_PAGE = 5;
-const [currentPage, setCurrentPage] = useState(1);
-  // 0 = Tod
-  // ay, -1 = Yesterday, +1 = Tomorrow
+  // 0 = Today, -1 = Yesterday, +1 = Tomorrow
+  const [selectedPeriod, setSelectedPeriod] = useState("Morning");
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  
+  const [toastMessage, setToastMessage] = useState("");
   // Form for adding custom demo medicine
   const [newMedName, setNewMedName] = useState("");
   const [newMedDose, setNewMedDose] = useState("");
@@ -61,9 +63,9 @@ const [currentPage, setCurrentPage] = useState(1);
   const [formError, setFormError] = useState("");
 
   // Update Redux medList whenever patient changes
-useEffect(() => {
+  useEffect(() => {
   dispatch(loadPatientMedications(patientId));
-  setCurrentPage(1);
+  setSelectedPeriod("Morning");
 }, [patientId, dispatch]);
   // Compute display date
   const displayDate = new Date();
@@ -78,80 +80,70 @@ useEffect(() => {
   const isToday = selectedDateOffset === 0;
 
   // Toggle dose taken via Redux Dispatch
-const handleToggleDose = (med) => {
-  dispatch(toggleDoseAction({ patientId, medId: med.id }));
-
-  const nextState = !med.taken;
-
-  const msg = nextState
-    ? `${med.name} marked as TAKEN`
-    : `${med.name} marked as PENDING`;
-
-  showToast(msg, "success");
-};
-  // Add Medication via Redux Dispatch with Form Validation
-const handleAddMedicationSubmit = (e) => {
-  e.preventDefault();
-
-  if (!newMedName.trim()) {
-    setFormError("Medication name is required");
-    return;
-  }
-
-  if (!newMedDose.trim()) {
-    setFormError("Dosage is required (e.g. 10mg, 1 tablet)");
-    return;
-  }
-
-  setFormError("");
-
-  const newMed = {
-    name: newMedName.trim(),
-    dosage: newMedDose.trim(),
-    period: newMedPeriod,
-    time: newMedTime || "8:00 AM",
-    instructions: newMedInstructions || "Take with water after meal",
-    doctor: newMedDoctor,
-    specialty: "Clinical Medicine",
-    startDate: new Date().toISOString().split("T")[0],
-    endDate: "Ongoing",
-    refillsRemaining: 3,
-    purpose: "Therapeutic Prescription"
+  const handleToggleDose = (med) => {
+    dispatch(toggleDoseAction({ patientId, medId: med.id }));
+    const nextState = !med.taken;
+    const msg = nextState
+      ? `✓ Dose confirmed: ${med.name} marked as TAKEN`
+      : `Dose updated: ${med.name} marked as PENDING`;
+    setToastMessage(msg);
+    if (showToast) showToast(msg, 'success');
+    setTimeout(() => setToastMessage(""), 3500);
   };
 
-  // Add medicine to Redux
-  dispatch(addMedicationItem({ patientId, medicationData: newMed }));
-  setCurrentPage(Math.ceil((medList.length + 1) / MEDS_PER_PAGE));
+  // Add Medication via Redux Dispatch with Form Validation
+  const handleAddMedicationSubmit = (e) => {
+    e.preventDefault();
+    if (!newMedName.trim()) {
+      setFormError("Medication name is required");
+      return;
+    }
+    if (!newMedDose.trim()) {
+      setFormError("Dosage is required (e.g. 10mg, 1 tablet)");
+      return;
+    }
+    setFormError("");
 
-  // Close modal
-  setIsAddModalOpen(false);
+    const newMed = {
+      name: newMedName.trim(),
+      dosage: newMedDose.trim(),
+      period: newMedPeriod,
+      time: newMedTime || '8:00 AM',
+      instructions: newMedInstructions || 'Take with water after meal',
+      doctor: newMedDoctor,
+      specialty: 'Clinical Medicine',
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: 'Ongoing',
+      refillsRemaining: 3,
+      purpose: 'Therapeutic Prescription'
+    };
+dispatch(addMedicationItem({ patientId, medicationData: newMed }));
+setSelectedPeriod(newMedPeriod);
 
-  // Clear form
-  setNewMedName("");
-  setNewMedDose("");
-  setNewMedInstructions("");
+setIsAddModalOpen(false);
 
-  // Show toast notification
-  showToast(`${newMed.name} added successfully!`, "success");
-};
+// Reset form fields
+setNewMedName("");
+setNewMedDose("");
+setNewMedInstructions("");
+setNewMedPeriod("Morning");
+setNewMedTime("8:00 AM");
+setNewMedDoctor("Dr. Sarah Jenkins");
+
+    setIsAddModalOpen(false);
+    setNewMedName("");
+    setNewMedDose("");
+    setNewMedInstructions("");
+    const msg = `✓ New prescription ${newMed.name} added to schedule`;
+    setToastMessage(msg);
+    if (showToast) showToast(msg, 'success');
+    setTimeout(() => setToastMessage(""), 4000);
+  };
 
   // Medication Counts & Progress
   const totalDoses = medList.length;
-  // Pagination calculations
-const totalPages = Math.max(
-  1,
-  Math.ceil(medList.length / MEDS_PER_PAGE)
-);
 
-const startIndex = (currentPage - 1) * MEDS_PER_PAGE;
-
-const paginatedMeds = medList.slice(
-  startIndex,
-  startIndex + MEDS_PER_PAGE
-);
-
-const startItem = medList.length === 0 ? 0 : startIndex + 1;
-const endItem = Math.min(startIndex + MEDS_PER_PAGE, medList.length);
+  
   const takenDoses = medList.filter(m => m.taken).length;
   const progressPercent = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
 
@@ -192,6 +184,32 @@ const endItem = Math.min(startIndex + MEDS_PER_PAGE, medList.length);
 
   return (
     <main className="content">
+      {/* Toast alert */}
+      {toastMessage && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "24px",
+            right: "24px",
+            background: "#0F172A",
+            color: "#FFFFFF",
+            padding: "12px 20px",
+            borderRadius: "10px",
+            boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "14px",
+            fontWeight: 600,
+            zIndex: 9999,
+            animation: "fadeInUp 0.3s ease"
+          }}
+        >
+          <CheckCircle2 size={18} color="#10B981" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
       {/* HEADER & ACTIONS */}
       <PageHeader
         badge="Daily Medication Schedule"
@@ -436,107 +454,63 @@ const endItem = Math.min(startIndex + MEDS_PER_PAGE, medList.length);
           )}
         </div>
       </div>
-
-      {/* 4 SCHEDULE SECTIONS: MORNING, AFTERNOON, EVENING, NIGHT */}
-
 {/* PAGINATION */}
+{/* PERIOD-WISE PAGINATION */}
 <div
   style={{
     display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
+    justifyContent: "center",
+    gap: "10px",
     flexWrap: "wrap",
-    gap: "12px",
-    marginBottom: "22px",
-    padding: "14px 18px",
-    background: "var(--color-card-bg, #FFFFFF)",
-    border: "1px solid var(--border, #E2E8F0)",
-    borderRadius: "12px"
+    marginBottom: "24px"
   }}
 >
-  <span style={{
-    fontSize: "13px",
-    color: "var(--muted, #64748B)"
-  }}>
-    Showing {startItem}-{endItem} of {medList.length} medicines
-  </span>
-
-  <div style={{
-    display: "flex",
-    alignItems: "center",
-    gap: "10px"
-  }}>
+  {periodConfigs.map(cfg => (
     <button
+      key={cfg.period}
       type="button"
-      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-      disabled={currentPage === 1}
+      onClick={() => setSelectedPeriod(cfg.period)}
       style={{
         display: "flex",
         alignItems: "center",
-        gap: "5px",
-        padding: "8px 12px",
-        borderRadius: "8px",
-        border: "1px solid var(--border, #CBD5E1)",
-        background: currentPage === 1 ? "#F1F5F9" : "#FFFFFF",
-        color: currentPage === 1 ? "#94A3B8" : "#0B4F8A",
-        cursor: currentPage === 1 ? "not-allowed" : "pointer",
-        fontWeight: 600
+        gap: "8px",
+        padding: "10px 18px",
+        borderRadius: "10px",
+        border: selectedPeriod === cfg.period
+          ? "2px solid #0B4F8A"
+          : "1px solid var(--border, #E2E8F0)",
+        background: selectedPeriod === cfg.period
+          ? "#0B4F8A"
+          : "var(--color-card-bg, #FFFFFF)",
+        color: selectedPeriod === cfg.period
+          ? "#FFFFFF"
+          : "var(--text, #334155)",
+        fontWeight: 700,
+        cursor: "pointer"
       }}
     >
-      <ChevronLeft size={16} />
-      Previous
+      {cfg.period}
+      <span>
+        ({medList.filter(
+          med => (med.period || "").toLowerCase() ===
+            cfg.period.toLowerCase()
+        ).length})
+      </span>
     </button>
-
-    <span style={{
-      fontSize: "13px",
-      fontWeight: 700,
-      color: "var(--text, #0F172A)"
-    }}>
-      Page {currentPage} of {totalPages}
-    </span>
-
-    <button
-      type="button"
-      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-      disabled={currentPage === totalPages}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "5px",
-        padding: "8px 12px",
-        borderRadius: "8px",
-        border: "1px solid var(--border, #CBD5E1)",
-        background: currentPage === totalPages ? "#F1F5F9" : "#FFFFFF",
-        color: currentPage === totalPages ? "#94A3B8" : "#0B4F8A",
-        cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-        fontWeight: 600
-      }}
-    >
-      Next
-      <ChevronRight size={16} />
-    </button>
-  </div>
+  ))}
 </div>
+
+      {/* 4 SCHEDULE SECTIONS: MORNING, AFTERNOON, EVENING, NIGHT */}
 
       <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
         {periodConfigs
-  .filter(cfg => {
-    const allMedsInSlot = medList.filter(
-      m => m.period.toLowerCase() === cfg.period.toLowerCase()
-    );
-
-    return (
-      allMedsInSlot.length === 0 ||
-      paginatedMeds.some(
-        m => m.period.toLowerCase() === cfg.period.toLowerCase()
-      )
-    );
-  })
+  .filter(cfg => cfg.period === selectedPeriod)
   .map(cfg => {
-    const medsInSlot = paginatedMeds.filter(
-      m => m.period.toLowerCase() === cfg.period.toLowerCase()
+    const medsInSlot = medList.filter(
+      m => (m.period || "").toLowerCase() ===
+        cfg.period.toLowerCase()
     );
-
+  
           return (
             <section
               key={cfg.period}
