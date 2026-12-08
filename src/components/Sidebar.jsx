@@ -72,10 +72,6 @@ function Sidebar({ onOpenBookAppointment }) {
       icon: <User size={19} />
     },
     {
-      to: "/architecture",
-      name: "Eval-2 Architecture",
-      icon: <Layers size={19} />
-    }
   ];
 
   const handleSignOut = () => {
