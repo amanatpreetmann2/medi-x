@@ -14,7 +14,6 @@ import {
   Mail,
   User,
   ShieldAlert,
-  Layers
 } from "lucide-react";
 
 function Sidebar({ onOpenBookAppointment }) {
@@ -70,8 +69,7 @@ function Sidebar({ onOpenBookAppointment }) {
       to: "/profile",
       name: "My Profile",
       icon: <User size={19} />
-    },
-    {
+    }
   ];
 
   const handleSignOut = () => {
