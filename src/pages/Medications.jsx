@@ -42,7 +42,12 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const patient = getPatientById(patientId);
 
   // Date navigation state
-  const [selectedDateOffset, setSelectedDateOffset] = useState(0); // 0 = Today, -1 = Yesterday, +1 = Tomorrow
+  const [selectedDateOffset, setSelectedDateOffset] = useState(0); 
+  // Pagination
+const MEDS_PER_PAGE = 5;
+const [currentPage, setCurrentPage] = useState(1);
+  // 0 = Tod
+  // ay, -1 = Yesterday, +1 = Tomorrow
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   
@@ -56,10 +61,10 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const [formError, setFormError] = useState("");
 
   // Update Redux medList whenever patient changes
-  useEffect(() => {
-    dispatch(loadPatientMedications(patientId));
-  }, [patientId, dispatch]);
-
+useEffect(() => {
+  dispatch(loadPatientMedications(patientId));
+  setCurrentPage(1);
+}, [patientId, dispatch]);
   // Compute display date
   const displayDate = new Date();
   displayDate.setDate(displayDate.getDate() + selectedDateOffset);
@@ -116,6 +121,7 @@ const handleAddMedicationSubmit = (e) => {
 
   // Add medicine to Redux
   dispatch(addMedicationItem({ patientId, medicationData: newMed }));
+  setCurrentPage(Math.ceil((medList.length + 1) / MEDS_PER_PAGE));
 
   // Close modal
   setIsAddModalOpen(false);
@@ -131,6 +137,21 @@ const handleAddMedicationSubmit = (e) => {
 
   // Medication Counts & Progress
   const totalDoses = medList.length;
+  // Pagination calculations
+const totalPages = Math.max(
+  1,
+  Math.ceil(medList.length / MEDS_PER_PAGE)
+);
+
+const startIndex = (currentPage - 1) * MEDS_PER_PAGE;
+
+const paginatedMeds = medList.slice(
+  startIndex,
+  startIndex + MEDS_PER_PAGE
+);
+
+const startItem = medList.length === 0 ? 0 : startIndex + 1;
+const endItem = Math.min(startIndex + MEDS_PER_PAGE, medList.length);
   const takenDoses = medList.filter(m => m.taken).length;
   const progressPercent = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
 
@@ -417,9 +438,104 @@ const handleAddMedicationSubmit = (e) => {
       </div>
 
       {/* 4 SCHEDULE SECTIONS: MORNING, AFTERNOON, EVENING, NIGHT */}
+
+{/* PAGINATION */}
+<div
+  style={{
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "12px",
+    marginBottom: "22px",
+    padding: "14px 18px",
+    background: "var(--color-card-bg, #FFFFFF)",
+    border: "1px solid var(--border, #E2E8F0)",
+    borderRadius: "12px"
+  }}
+>
+  <span style={{
+    fontSize: "13px",
+    color: "var(--muted, #64748B)"
+  }}>
+    Showing {startItem}-{endItem} of {medList.length} medicines
+  </span>
+
+  <div style={{
+    display: "flex",
+    alignItems: "center",
+    gap: "10px"
+  }}>
+    <button
+      type="button"
+      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+      disabled={currentPage === 1}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "5px",
+        padding: "8px 12px",
+        borderRadius: "8px",
+        border: "1px solid var(--border, #CBD5E1)",
+        background: currentPage === 1 ? "#F1F5F9" : "#FFFFFF",
+        color: currentPage === 1 ? "#94A3B8" : "#0B4F8A",
+        cursor: currentPage === 1 ? "not-allowed" : "pointer",
+        fontWeight: 600
+      }}
+    >
+      <ChevronLeft size={16} />
+      Previous
+    </button>
+
+    <span style={{
+      fontSize: "13px",
+      fontWeight: 700,
+      color: "var(--text, #0F172A)"
+    }}>
+      Page {currentPage} of {totalPages}
+    </span>
+
+    <button
+      type="button"
+      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+      disabled={currentPage === totalPages}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "5px",
+        padding: "8px 12px",
+        borderRadius: "8px",
+        border: "1px solid var(--border, #CBD5E1)",
+        background: currentPage === totalPages ? "#F1F5F9" : "#FFFFFF",
+        color: currentPage === totalPages ? "#94A3B8" : "#0B4F8A",
+        cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+        fontWeight: 600
+      }}
+    >
+      Next
+      <ChevronRight size={16} />
+    </button>
+  </div>
+</div>
+
       <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-        {periodConfigs.map(cfg => {
-          const medsInSlot = medList.filter(m => m.period.toLowerCase() === cfg.period.toLowerCase());
+        {periodConfigs
+  .filter(cfg => {
+    const allMedsInSlot = medList.filter(
+      m => m.period.toLowerCase() === cfg.period.toLowerCase()
+    );
+
+    return (
+      allMedsInSlot.length === 0 ||
+      paginatedMeds.some(
+        m => m.period.toLowerCase() === cfg.period.toLowerCase()
+      )
+    );
+  })
+  .map(cfg => {
+    const medsInSlot = paginatedMeds.filter(
+      m => m.period.toLowerCase() === cfg.period.toLowerCase()
+    );
 
           return (
             <section
