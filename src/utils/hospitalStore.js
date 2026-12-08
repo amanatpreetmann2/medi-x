@@ -843,7 +843,7 @@ export function saveAllPatients(patients) {
  */
 export function getActivePatientId() {
   try {
-    const rawAuth = localStorage.getItem('medix_auth_session');
+    const rawAuth = sessionStorage.getItem('medix_auth_session');
     if (rawAuth) {
       const auth = JSON.parse(rawAuth);
       if (auth?.user?.patientId) return auth.user.patientId;
@@ -996,7 +996,7 @@ export function toggleMedicationDose(patientId, medId, takenState) {
 
   // Sync updated patient medications into active auth session in localStorage
   try {
-    const rawAuth = localStorage.getItem('medix_auth_session');
+    const rawAuth = sessionStorage.getItem('medix_auth_session');
     if (rawAuth) {
       const auth = JSON.parse(rawAuth);
       if (
@@ -1008,7 +1008,7 @@ export function toggleMedicationDose(patientId, medId, takenState) {
           (auth.user.email && patient.email && auth.user.email.toLowerCase() === patient.email.toLowerCase()))
       ) {
         auth.user = { ...auth.user, medications: patient.medications };
-        localStorage.setItem('medix_auth_session', JSON.stringify(auth));
+        sessionStorage.setItem('medix_auth_session', JSON.stringify(auth));
       }
     }
   } catch (err) {

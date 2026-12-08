@@ -99,38 +99,22 @@ export function isValidEmail(email) {
 /**
  * Retrieve active auth session from localStorage
  */
+
 export function getStoredAuth() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_AUTH);
+    const raw = sessionStorage.getItem(STORAGE_KEY_AUTH);
+
     if (!raw) return { isLoggedIn: false, user: null };
+
     const parsed = JSON.parse(raw);
+
     if (parsed && parsed.isLoggedIn && parsed.user) {
-      // Auto-migrate legacy patient session names if present
-      let migrated = false;
-      if (parsed.user.patientId === 'MX-1001' && (parsed.user.name === 'Sarah Jenkins' || parsed.user.name === 'Kapir Patel' || parsed.user.email === 'sarah.jenkins@medix.com' || parsed.user.email === 'kapir.patel@medix.com')) {
-        parsed.user.name = 'Kabir Patel';
-        parsed.user.email = 'kabir.patel@medix.com';
-        parsed.user.bloodGroup = 'B+';
-        migrated = true;
-      } else if (parsed.user.patientId === 'MX-1002' && (parsed.user.name === 'Marcus Vance' || parsed.user.email === 'marcus.vance@medix.com')) {
-        parsed.user.name = 'Ananya Singh';
-        parsed.user.email = 'ananya.singh@medix.com';
-        parsed.user.bloodGroup = 'O+';
-        migrated = true;
-      } else if (parsed.user.patientId === 'MX-1003' && (parsed.user.name === 'Elena Rostova' || parsed.user.email === 'elena.rostova@medix.com')) {
-        parsed.user.name = 'Rahul Mehta';
-        parsed.user.email = 'rahul.mehta@medix.com';
-        parsed.user.bloodGroup = 'AB+';
-        migrated = true;
-      }
-      if (migrated) {
-        localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(parsed));
-      }
       return parsed;
     }
+
     return { isLoggedIn: false, user: null };
   } catch (err) {
-    console.error('Error reading auth session from localStorage:', err);
+    console.error('Error reading auth session:', err);
     return { isLoggedIn: false, user: null };
   }
 }
@@ -145,11 +129,13 @@ export function setStoredAuth(user) {
       user,
       lastLogin: new Date().toISOString()
     };
-    localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(payload));
+
+    sessionStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(payload));
   } catch (err) {
-    console.error('Error saving auth session to localStorage:', err);
+    console.error('Error saving auth session:', err);
   }
 }
+
 
 /**
  * Clear active auth session (Log out)
