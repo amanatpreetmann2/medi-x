@@ -14,14 +14,9 @@ import {
   FileText,
   X,
   Pill,
-  CheckCircle2,
   AlertCircle
 } from "lucide-react";
-import {
-  toggleMedicationDose,
-  addMedication,
-  getPatientById
-} from "../utils/hospitalStore";
+import { getPatientById } from "../utils/hospitalStore";
 import PageHeader from "../components/PageHeader";
 import { useSelector, useDispatch } from "react-redux";
 import {
@@ -50,8 +45,7 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const [selectedDateOffset, setSelectedDateOffset] = useState(0); // 0 = Today, -1 = Yesterday, +1 = Tomorrow
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState("");
-
+  
   // Form for adding custom demo medicine
   const [newMedName, setNewMedName] = useState("");
   const [newMedDose, setNewMedDose] = useState("");
@@ -79,55 +73,61 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const isToday = selectedDateOffset === 0;
 
   // Toggle dose taken via Redux Dispatch
-  const handleToggleDose = (med) => {
-    dispatch(toggleDoseAction({ patientId, medId: med.id }));
-    const nextState = !med.taken;
-    const msg = nextState
-      ? `✓ Dose confirmed: ${med.name} marked as TAKEN`
-      : `Dose updated: ${med.name} marked as PENDING`;
-    setToastMessage(msg);
-    if (showToast) showToast(msg, 'success');
-    setTimeout(() => setToastMessage(""), 3500);
-  };
+const handleToggleDose = (med) => {
+  dispatch(toggleDoseAction({ patientId, medId: med.id }));
 
+  const nextState = !med.taken;
+
+  const msg = nextState
+    ? `${med.name} marked as TAKEN`
+    : `${med.name} marked as PENDING`;
+
+  showToast(msg, "success");
+};
   // Add Medication via Redux Dispatch with Form Validation
-  const handleAddMedicationSubmit = (e) => {
-    e.preventDefault();
-    if (!newMedName.trim()) {
-      setFormError("Medication name is required");
-      return;
-    }
-    if (!newMedDose.trim()) {
-      setFormError("Dosage is required (e.g. 10mg, 1 tablet)");
-      return;
-    }
-    setFormError("");
+const handleAddMedicationSubmit = (e) => {
+  e.preventDefault();
 
-    const newMed = {
-      name: newMedName.trim(),
-      dosage: newMedDose.trim(),
-      period: newMedPeriod,
-      time: newMedTime || '8:00 AM',
-      instructions: newMedInstructions || 'Take with water after meal',
-      doctor: newMedDoctor,
-      specialty: 'Clinical Medicine',
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: 'Ongoing',
-      refillsRemaining: 3,
-      purpose: 'Therapeutic Prescription'
-    };
+  if (!newMedName.trim()) {
+    setFormError("Medication name is required");
+    return;
+  }
 
-    dispatch(addMedicationItem({ patientId, medicationData: newMed }));
+  if (!newMedDose.trim()) {
+    setFormError("Dosage is required (e.g. 10mg, 1 tablet)");
+    return;
+  }
 
-    setIsAddModalOpen(false);
-    setNewMedName("");
-    setNewMedDose("");
-    setNewMedInstructions("");
-    const msg = `✓ New prescription ${newMed.name} added to schedule`;
-    setToastMessage(msg);
-    if (showToast) showToast(msg, 'success');
-    setTimeout(() => setToastMessage(""), 4000);
+  setFormError("");
+
+  const newMed = {
+    name: newMedName.trim(),
+    dosage: newMedDose.trim(),
+    period: newMedPeriod,
+    time: newMedTime || "8:00 AM",
+    instructions: newMedInstructions || "Take with water after meal",
+    doctor: newMedDoctor,
+    specialty: "Clinical Medicine",
+    startDate: new Date().toISOString().split("T")[0],
+    endDate: "Ongoing",
+    refillsRemaining: 3,
+    purpose: "Therapeutic Prescription"
   };
+
+  // Add medicine to Redux
+  dispatch(addMedicationItem({ patientId, medicationData: newMed }));
+
+  // Close modal
+  setIsAddModalOpen(false);
+
+  // Clear form
+  setNewMedName("");
+  setNewMedDose("");
+  setNewMedInstructions("");
+
+  // Show toast notification
+  showToast(`${newMed.name} added successfully!`, "success");
+};
 
   // Medication Counts & Progress
   const totalDoses = medList.length;
@@ -171,32 +171,6 @@ export default function Medications({ user: propUser, showToast: propShowToast }
 
   return (
     <main className="content">
-      {/* Toast alert */}
-      {toastMessage && (
-        <div
-          style={{
-            position: "fixed",
-            bottom: "24px",
-            right: "24px",
-            background: "#0F172A",
-            color: "#FFFFFF",
-            padding: "12px 20px",
-            borderRadius: "10px",
-            boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            fontSize: "14px",
-            fontWeight: 600,
-            zIndex: 9999,
-            animation: "fadeInUp 0.3s ease"
-          }}
-        >
-          <CheckCircle2 size={18} color="#10B981" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {/* HEADER & ACTIONS */}
       <PageHeader
         badge="Daily Medication Schedule"
