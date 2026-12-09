@@ -32,6 +32,11 @@ import {
 } from "../store/slices/medicationsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import {
+  selectDailyDoseCount,
+  selectMedicationAddError,
+  clearAddError
+} from '../store/slices/medicationsSlice';
 
 export default function Medications({ user: propUser, showToast: propShowToast }) {
   const { user: authUser } = useAuth();
@@ -62,6 +67,11 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const [newMedDoctor, setNewMedDoctor] = useState("Dr. Sarah Jenkins");
   const [formError, setFormError] = useState("");
 
+
+
+  
+const doseCount = useSelector(selectDailyDoseCount);
+const addError = useSelector(selectMedicationAddError);
   // Update Redux medList whenever patient changes
   useEffect(() => {
   dispatch(loadPatientMedications(patientId));
@@ -863,6 +873,16 @@ setNewMedDoctor("Dr. Sarah Jenkins");
             </p>
 
             <form onSubmit={handleAddMedicationSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <p className="text-sm font-medium text-gray-600">
+    {doseCount}/10 daily doses scheduled
+  </p>
+
+  {/* Error message */}
+  {addError && (
+    <p className="text-red-500 text-sm">
+      {addError}
+    </p>
+  )}
               {formError && (
                 <div style={{ color: '#EF4444', fontSize: '12px', background: '#FEE2E2', padding: '8px 12px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <AlertCircle size={14} />

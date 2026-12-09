@@ -9,11 +9,13 @@ import {
 const activePatientId = getActivePatientId();
 const initialPatient = getPatientById(activePatientId);
 
+
 const initialState = {
   items: initialPatient?.medications || [],
   filterPeriod: 'All', // 'All' | 'Morning' | 'Noon' | 'Evening' | 'Night'
   status: 'idle',
-  error: null
+  error: null,
+  addError:null
 };
 
 export const medicationsSlice = createSlice({
@@ -41,26 +43,38 @@ export const medicationsSlice = createSlice({
           existing.takenTime = updated.takenTime;
         }
       }
-    },
-    addMedicationItem: (state, action) => {
-      const { patientId, medicationData } = action.payload;
-      const targetPatientId = patientId || getActivePatientId();
-      const persisted = addInStore(targetPatientId, medicationData);
-      if (persisted) {
-        state.items.unshift(persisted);
-        return;
-      }
-      const newMed = {
-        id: `med_${Date.now()}`,
-        taken: false,
-        ...medicationData
-      };
-      state.items.unshift(newMed);
-    },
-    setFilterPeriod: (state, action) => {
-      state.filterPeriod = action.payload;
-    }
+    },addMedicationItem: (state, action) => {
+  const { patientId, medicationData } = action.payload;
+  const targetPatientId = patientId || getActivePatientId();
+
+  // Maximum 10 scheduled doses per day
+  if (state.items.length >= 10) {
+    state.addError =
+      'Daily limit reached! A patient can schedule a maximum of 10 doses per day.';
+    return;
   }
+
+  state.addError = null;
+
+  const persisted = addInStore(targetPatientId, medicationData);
+
+  if (persisted) {
+    state.items.unshift(persisted);
+    return;
+  }
+
+  const newMed = {
+    id: `med_${Date.now()}`,
+    taken: false,
+    ...medicationData
+  };
+
+  state.items.unshift(newMed);
+},
+
+clearAddError: (state) => {
+  state.addError = null;
+}}
 });
 
 export const {
@@ -68,7 +82,8 @@ export const {
   loadPatientMedications,
   toggleDose,
   addMedicationItem,
-  setFilterPeriod
+  setFilterPeriod,
+  clearAddError
 } = medicationsSlice.actions;
 
 // Selectors
@@ -87,5 +102,13 @@ export const selectMedicationAdherence = (state) => {
   const takenCount = items.filter((m) => m.taken).length;
   return Math.round((takenCount / items.length) * 100);
 };
+export const selectDailyDoseCount = (state) =>
+  state.medications.items.length;
+
+export const selectDailyDoseLimitReached = (state) =>
+  state.medications.items.length >= 10;
+
+export const selectMedicationAddError = (state) =>
+  state.medications.addError;
 
 export default medicationsSlice.reducer;
