@@ -14,7 +14,6 @@ const ROUTE_LABELS = {
   settings: 'Settings',
   admin: 'Admin Panel',
   support: 'Support & Help',
-  architecture: 'Evaluation 2 Architecture'
 };
 
 export default function Breadcrumbs() {

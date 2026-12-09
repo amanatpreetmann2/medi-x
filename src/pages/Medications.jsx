@@ -30,6 +30,11 @@ import {
 } from "../store/slices/medicationsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import {
+  selectDailyDoseCount,
+  selectMedicationAddError,
+  clearAddError
+} from '../store/slices/medicationsSlice';
 
 export default function Medications({ user: propUser, showToast: propShowToast }) {
   const { user: authUser } = useAuth();
@@ -45,11 +50,12 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const patient = getPatientById(patientId);
 
   // Date navigation state
-  const [selectedDateOffset, setSelectedDateOffset] = useState(0); // 0 = Today, -1 = Yesterday, +1 = Tomorrow
+  const [selectedDateOffset, setSelectedDateOffset] = useState(0); 
+  // 0 = Today, -1 = Yesterday, +1 = Tomorrow
+  const [selectedPeriod, setSelectedPeriod] = useState("Morning");
   const [selectedPrescription, setSelectedPrescription] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
-
   // Form for adding custom demo medicine
   const [newMedName, setNewMedName] = useState("");
   const [newMedDose, setNewMedDose] = useState("");
@@ -59,11 +65,16 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const [newMedDoctor, setNewMedDoctor] = useState("Dr. Sarah Jenkins");
   const [formError, setFormError] = useState("");
 
+
+
+  
+const doseCount = useSelector(selectDailyDoseCount);
+const addError = useSelector(selectMedicationAddError);
   // Update Redux medList whenever patient changes
   useEffect(() => {
-    dispatch(loadPatientMedications(patientId));
-  }, [patientId, dispatch]);
-
+  dispatch(loadPatientMedications(patientId));
+  setSelectedPeriod("Morning");
+}, [patientId, dispatch]);
   // Compute display date
   const displayDate = new Date();
   displayDate.setDate(displayDate.getDate() + selectedDateOffset);
@@ -114,8 +125,18 @@ export default function Medications({ user: propUser, showToast: propShowToast }
       refillsRemaining: 3,
       purpose: 'Therapeutic Prescription'
     };
+dispatch(addMedicationItem({ patientId, medicationData: newMed }));
+setSelectedPeriod(newMedPeriod);
 
-    dispatch(addMedicationItem({ patientId, medicationData: newMed }));
+setIsAddModalOpen(false);
+
+// Reset form fields
+setNewMedName("");
+setNewMedDose("");
+setNewMedInstructions("");
+setNewMedPeriod("Morning");
+setNewMedTime("8:00 AM");
+setNewMedDoctor("Dr. Sarah Jenkins");
 
     setIsAddModalOpen(false);
     setNewMedName("");
@@ -129,6 +150,8 @@ export default function Medications({ user: propUser, showToast: propShowToast }
 
   // Medication Counts & Progress
   const totalDoses = medList.length;
+
+  
   const takenDoses = medList.filter(m => m.taken).length;
   const progressPercent = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
 
@@ -439,12 +462,63 @@ export default function Medications({ user: propUser, showToast: propShowToast }
           )}
         </div>
       </div>
+{/* PAGINATION */}
+{/* PERIOD-WISE PAGINATION */}
+<div
+  style={{
+    display: "flex",
+    justifyContent: "center",
+    gap: "10px",
+    flexWrap: "wrap",
+    marginBottom: "24px"
+  }}
+>
+  {periodConfigs.map(cfg => (
+    <button
+      key={cfg.period}
+      type="button"
+      onClick={() => setSelectedPeriod(cfg.period)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        padding: "10px 18px",
+        borderRadius: "10px",
+        border: selectedPeriod === cfg.period
+          ? "2px solid #0B4F8A"
+          : "1px solid var(--border, #E2E8F0)",
+        background: selectedPeriod === cfg.period
+          ? "#0B4F8A"
+          : "var(--color-card-bg, #FFFFFF)",
+        color: selectedPeriod === cfg.period
+          ? "#FFFFFF"
+          : "var(--text, #334155)",
+        fontWeight: 700,
+        cursor: "pointer"
+      }}
+    >
+      {cfg.period}
+      <span>
+        ({medList.filter(
+          med => (med.period || "").toLowerCase() ===
+            cfg.period.toLowerCase()
+        ).length})
+      </span>
+    </button>
+  ))}
+</div>
 
       {/* 4 SCHEDULE SECTIONS: MORNING, AFTERNOON, EVENING, NIGHT */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-        {periodConfigs.map(cfg => {
-          const medsInSlot = medList.filter(m => m.period.toLowerCase() === cfg.period.toLowerCase());
 
+      <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
+        {periodConfigs
+  .filter(cfg => cfg.period === selectedPeriod)
+  .map(cfg => {
+    const medsInSlot = medList.filter(
+      m => (m.period || "").toLowerCase() ===
+        cfg.period.toLowerCase()
+    );
+  
           return (
             <section
               key={cfg.period}
@@ -797,6 +871,16 @@ export default function Medications({ user: propUser, showToast: propShowToast }
             </p>
 
             <form onSubmit={handleAddMedicationSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <p className="text-sm font-medium text-gray-600">
+    {doseCount}/10 daily doses scheduled
+  </p>
+
+  {/* Error message */}
+  {addError && (
+    <p className="text-red-500 text-sm">
+      {addError}
+    </p>
+  )}
               {formError && (
                 <div style={{ color: '#EF4444', fontSize: '12px', background: '#FEE2E2', padding: '8px 12px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <AlertCircle size={14} />

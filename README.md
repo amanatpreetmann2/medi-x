@@ -1,16 +1,121 @@
-# React + Vite
+# Medi-X | Healthcare Management Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Medi-X is a React-based healthcare management portal designed to simplify the management of patients, appointments, medications, medical reports, and other hospital-related activities.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Dashboard:** Overview of important healthcare information.
+- **Patient Management:** Access and manage patient-related records.
+- **Appointments:** View and manage appointment information.
+- **Medications:** Manage medication details.
+- **Medical Reports:** Access patient reports and records.
+- **Doctors:** View doctor-related information.
+- **Notifications:** Manage notifications and email notification settings.
+- **Authentication:** Login and registration interface.
+- **Admin Panel:** Access administrative features.
+- **Theme Support:** User interface theme customization.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Frontend**
+- React 19
+- Vite
+- JavaScript
+- React Router
+- Redux Toolkit
+- Context API
+- CSS
+- Lucide React Icons
 
-## Expanding the ESLint configuration
+**Backend**
+- Node.js
+- Express.js
+- Nodemailer
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Project Structure
+
+```text
+medi-x/
+├── public/
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── hooks/
+│   ├── layouts/
+│   ├── pages/
+│   ├── store/
+│   │   └── slices/
+│   ├── utils/
+│   ├── App.jsx
+│   └── main.jsx
+├── server.js
+├── package.json
+└── README.md
+```
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/amanatpreetmann2/medi-x.git
+```
+
+### 2. Navigate to the project directory
+
+```bash
+cd medi-x
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Start the development server
+
+```bash
+npm run dev
+```
+
+Open the local URL displayed in your terminal to view the application.
+
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run build` | Creates a production build |
+| `npm run lint` | Checks code for linting issues |
+| `npm run preview` | Previews the production build |
+
+## Backend Setup
+
+The project includes an optional Express server for email-related functionality.
+
+Configure the required environment variables using the provided `.env.example` file before starting the backend.
+
+```bash
+node server.js
+```
+
+## Deployment
+
+The frontend can be deployed using platforms such as Netlify or Vercel. The project includes a Netlify redirect configuration for single-page application routing.
+
+## Future Improvements
+
+- Integration with a secure backend and database.
+- Improved authentication and authorization.
+- Automated testing.
+- Enhanced patient data management.
+- Improved validation and error handling.
+
+## Note
+
+Medi-X is an academic project and demonstration of a healthcare management interface. It is not intended for storing or processing real patient medical information.
+
+---
+
+**Developed as a healthcare management portal project.**

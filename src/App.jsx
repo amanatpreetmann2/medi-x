@@ -23,7 +23,6 @@ import Profile from "./pages/Profile";
 import AdminPanel from "./pages/AdminPanel";
 import Settings from "./pages/Settings";
 import Support from "./pages/Support";
-import ArchitectureGuide from "./pages/ArchitectureGuide";
 import NotFound from "./pages/NotFound";
 
 function App() {
@@ -57,7 +56,6 @@ function App() {
                 <Route path="settings" element={<Settings />} />
                 <Route path="admin" element={<AdminPanel />} />
                 <Route path="support" element={<Support />} />
-                <Route path="architecture" element={<ArchitectureGuide />} />
               </Route>
 
               {/* 404 Not Found Catch-All Route */}
