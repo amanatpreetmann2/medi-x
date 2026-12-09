@@ -8,16 +8,17 @@ import {
   Check,
   Volume2
 } from "lucide-react";
-import {
-  getPatientById,
-  markNotificationRead,
-  markAllNotificationsRead
-} from "../utils/hospitalStore";
 import PageHeader from "../components/PageHeader";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import { apiRequest } from "../utils/api";
 
-export default function Notifications({ user, showToast }) {
-  const patientId = user?.patientId || user?.id || 'MX-1001';
-  const patient = getPatientById(patientId);
+export default function Notifications({ user: propUser, showToast: propShowToast }) {
+  const { user: authUser, refreshProfile } = useAuth();
+  const { showToast: contextShowToast } = useToast();
+  const user = propUser || authUser;
+  const showToast = propShowToast || contextShowToast;
+  const patient = user;
 
   const [notifications, setNotifications] = useState(patient?.notifications || []);
   const [filter, setFilter] = useState("all");
@@ -26,19 +27,32 @@ export default function Notifications({ user, showToast }) {
   );
 
   React.useEffect(() => {
-    const p = getPatientById(patientId);
-    setNotifications(p?.notifications || []);
-  }, [patientId]);
+    setNotifications(patient?.notifications || []);
+  }, [patient]);
 
-  const handleMarkRead = (id) => {
-    markNotificationRead(patientId, id);
+  const handleMarkRead = async (id) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    try {
+      await apiRequest(`/api/patients/me/notifications/${encodeURIComponent(id)}/read`, {
+        method: 'PUT'
+      });
+      await refreshProfile();
+    } catch {
+      // Keep UI responsive
+    }
   };
 
-  const handleMarkAllRead = () => {
-    markAllNotificationsRead(patientId);
+  const handleMarkAllRead = async () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    if (showToast) showToast('All notifications marked as read', 'success');
+    try {
+      await apiRequest('/api/patients/me/notifications/read-all', {
+        method: 'PUT'
+      });
+      await refreshProfile();
+      if (showToast) showToast('All notifications marked as read', 'success');
+    } catch (err) {
+      if (showToast) showToast(err.message || 'Could not update notifications', 'error');
+    }
   };
 
   const handleRequestBrowserPerm = async () => {

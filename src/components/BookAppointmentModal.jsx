@@ -72,7 +72,7 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
   } = useForm(
     {
       specialty: 'Cardiology',
-      doctor: 'Dr. Alan Smith',
+      doctor: 'Dr. Manav Sharma',
       visitType: 'Telehealth',
       date: defaultFutureDate(),
       time: '10:30 AM',
@@ -193,10 +193,8 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
                   outline: 'none'
                 }}
               >
-                <option value="Dr. Alan Smith">Dr. Alan Smith (Cardiologist)</option>
-                <option value="Dr. Sarah Jenkins">Dr. Sarah Jenkins (Cardiovascular Specialist)</option>
-                <option value="Dr. Emily Vance">Dr. Emily Vance (Dermatologist)</option>
-                <option value="Dr. Michael Chang">Dr. Michael Chang (General Medicine)</option>
+                <option value="Dr. Manav Sharma">Dr. Manav Sharma (Cardiologist)</option>
+                <option value="Dr. Jatin Garg">Dr. Jatin Garg (Neurology & General Medicine)</option>
               </select>
               {touched.doctor && errors.doctor && (
                 <div style={{ color: '#EF4444', fontSize: '11px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>

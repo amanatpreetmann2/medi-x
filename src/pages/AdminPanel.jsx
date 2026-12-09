@@ -37,7 +37,7 @@ export default function AdminPanel({ onSwitchPatient: propOnSwitch, showToast: p
   const [toastMessage, setToastMessage] = useState("");
 
   // Appointment creation form in Admin
-  const [adminApptDoctor, setAdminApptDoctor] = useState("Dr. Sarah Jenkins");
+  const [adminApptDoctor, setAdminApptDoctor] = useState("Dr. Manav Sharma");
   const [adminApptSpecialty, setAdminApptSpecialty] = useState("Cardiology");
   const [adminApptDate, setAdminApptDate] = useState(new Date().toISOString().split('T')[0]);
   const [adminApptTime, setAdminApptTime] = useState("11:00 AM");

@@ -1,53 +1,161 @@
-import React, { useState } from 'react';
-import { HeartPulse, ShieldCheck } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { HeartPulse, ShieldCheck, Plus, X, Info } from 'lucide-react';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectHealthTrends, addHealthRecord } from '../store/slices/reportsSlice';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+
+const DEFAULT_TRENDS = {
+  heart: {
+    title: 'Heart Rate',
+    unit: 'bpm',
+    status: 'Optimal Range',
+    color: '#07539a',
+    lightBg: '#eaf2fc',
+    points: [68, 74, 71, 78, 72, 70, 72],
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  },
+  bp: {
+    title: 'Blood Pressure',
+    unit: 'mmHg',
+    status: 'Normal',
+    color: '#087b82',
+    lightBg: '#e6f5f4',
+    points: [118, 122, 119, 124, 120, 118, 120],
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  },
+  glucose: {
+    title: 'Blood Glucose',
+    unit: 'mg/dL',
+    status: 'Normal Fasting',
+    color: '#2864a6',
+    lightBg: '#f0f7ff',
+    points: [92, 98, 94, 99, 95, 93, 95],
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  },
+  steps: {
+    title: 'Daily Activity',
+    unit: 'steps',
+    status: 'Daily Goal Met',
+    color: '#10b981',
+    lightBg: '#ecfdf5',
+    points: [7200, 8100, 9300, 7900, 8450, 10200, 8450],
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  }
+};
 
 export default function HealthChart() {
-  const [activeMetric, setActiveMetric] = useState('heart'); // 'heart' | 'bp' | 'glucose' | 'steps'
+  const dispatch = useDispatch();
+  const trends = useSelector(selectHealthTrends);
+  const { user, refreshProfile } = useAuth();
+  const { showToast } = useToast();
 
-  const metricsData = {
-    heart: {
-      title: 'Heart Rate',
-      current: '72 bpm',
-      status: 'Optimal Range',
-      color: '#07539a',
-      lightBg: '#eaf2fc',
-      points: [68, 74, 71, 78, 72, 70, 72],
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      avg: '72 bpm average this week'
-    },
-    bp: {
-      title: 'Blood Pressure',
-      current: '120 / 80',
-      status: 'Normal',
-      color: '#087b82',
-      lightBg: '#e6f5f4',
-      points: [118, 122, 119, 124, 120, 118, 120],
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      avg: '120 mmHg Systolic Avg'
-    },
-    glucose: {
-      title: 'Blood Glucose',
-      current: '95 mg/dL',
-      status: 'Normal Fasting',
-      color: '#2864a6',
-      lightBg: '#f0f7ff',
-      points: [92, 98, 94, 99, 95, 93, 95],
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      avg: '95 mg/dL Fasting Avg'
-    },
-    steps: {
-      title: 'Daily Activity',
-      current: '8,450 steps',
-      status: 'Daily Goal Met',
-      color: '#10b981',
-      lightBg: '#ecfdf5',
-      points: [7200, 8100, 9300, 7900, 8450, 10200, 8450],
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      avg: '8,500 steps/day average'
+  const [activeMetric, setActiveMetric] = useState('heart'); // 'heart' | 'bp' | 'glucose' | 'steps'
+  const [showLogForm, setShowLogForm] = useState(false);
+  const [readingValue, setReadingValue] = useState('');
+  const [diastolicValue, setDiastolicValue] = useState('80');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const metricsData = useMemo(() => {
+    const built = {};
+    for (const key of Object.keys(DEFAULT_TRENDS)) {
+      const base = DEFAULT_TRENDS[key];
+      const dbRecords = trends?.[key] || [];
+
+      if (dbRecords.length > 0) {
+        const points = dbRecords.map((r) => Number(r.value) || 0);
+        const labels = dbRecords.map((r, i) => r.label || `D${i + 1}`);
+        const latest = dbRecords[dbRecords.length - 1];
+        const avgNum = Math.round(points.reduce((a, b) => a + b, 0) / points.length);
+        const isDemo = dbRecords.every((r) => r.isDemoData !== false);
+
+        let currentDisplay = latest.displayValue || `${latest.value} ${base.unit}`;
+        if (key === 'bp' && latest.systolic && latest.diastolic) {
+          currentDisplay = `${latest.systolic} / ${latest.diastolic}`;
+        } else if (key === 'steps') {
+          currentDisplay = `${Number(latest.value).toLocaleString()} steps`;
+        }
+
+        const avgText =
+          key === 'bp'
+            ? `${avgNum} mmHg Systolic Avg`
+            : key === 'steps'
+              ? `${avgNum.toLocaleString()} steps/day average`
+              : `${avgNum} ${base.unit} weekly average`;
+
+        built[key] = {
+          ...base,
+          points: points.length >= 2 ? points : [points[0], points[0]],
+          labels: labels.length >= 2 ? labels : [labels[0], labels[0]],
+          current: currentDisplay,
+          status: latest.status || base.status,
+          avg: avgText,
+          isDemoData: isDemo
+        };
+      } else {
+        const fallbackCurrent =
+          key === 'heart'
+            ? user?.vitals?.pulse || '72 bpm'
+            : key === 'bp'
+              ? user?.vitals?.bp?.split(' ')?.[0] || '120 / 80'
+              : key === 'glucose'
+                ? user?.vitals?.glucose || '95 mg/dL'
+                : '8,450 steps';
+        const avgNum = Math.round(base.points.reduce((a, b) => a + b, 0) / base.points.length);
+
+        built[key] = {
+          ...base,
+          current: fallbackCurrent,
+          avg:
+            key === 'bp'
+              ? `${avgNum} mmHg Systolic Avg`
+              : key === 'steps'
+                ? `${avgNum.toLocaleString()} steps/day average`
+                : `${avgNum} ${base.unit} weekly average`,
+          isDemoData: true
+        };
+      }
     }
-  };
+    return built;
+  }, [trends, user]);
 
   const current = metricsData[activeMetric];
+
+  const handleLogReading = async (e) => {
+    e.preventDefault();
+    const num = Number(readingValue);
+    if (!Number.isFinite(num) || num <= 0) {
+      showToast('Please enter a valid positive measurement.', 'error');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload =
+        activeMetric === 'bp'
+          ? {
+              recordType: 'vital',
+              metricType: 'bp',
+              systolic: num,
+              diastolic: Number(diastolicValue) || 80
+            }
+          : {
+              recordType: 'vital',
+              metricType: activeMetric,
+              value: num
+            };
+
+      await dispatch(addHealthRecord(payload)).unwrap();
+      await refreshProfile();
+      setReadingValue('');
+      setShowLogForm(false);
+      showToast(`${current.title} reading saved to MongoDB.`, 'success');
+    } catch (err) {
+      showToast(err || 'Failed to save vital measurement.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // SVG Line Chart Coordinate Generator
   const generateSvgPoints = (dataPoints) => {
@@ -56,10 +164,14 @@ export default function HealthChart() {
     const padding = 20;
     const minVal = Math.min(...dataPoints) * 0.9;
     const maxVal = Math.max(...dataPoints) * 1.1;
+    const range = maxVal - minVal || 1;
 
     return dataPoints.map((val, idx) => {
-      const x = padding + (idx / (dataPoints.length - 1)) * (width - padding * 2);
-      const y = height - padding - ((val - minVal) / (maxVal - minVal)) * (height - padding * 2);
+      const x =
+        dataPoints.length === 1
+          ? width / 2
+          : padding + (idx / (dataPoints.length - 1)) * (width - padding * 2);
+      const y = height - padding - ((val - minVal) / range) * (height - padding * 2);
       return { x, y, val };
     });
   };
@@ -83,43 +195,154 @@ export default function HealthChart() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <HeartPulse size={22} color="#07539a" />
             <h2 style={{ fontSize: '20px', color: '#102a43', margin: 0 }}>Vitals & Health Trends</h2>
+            {current.isDemoData && (
+              <span
+                title="Sample demonstration trend values stored for evaluation"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: '#FEF3C7',
+                  color: '#92400E'
+                }}
+              >
+                <Info size={11} /> Sample Demo Data
+              </span>
+            )}
           </div>
           <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#626a78' }}>
-            Weekly monitoring & real-time patient analytics
+            Weekly monitoring & database-backed patient analytics
           </p>
         </div>
 
-        {/* Tab Controls */}
-        <div style={{ display: 'flex', gap: '6px', background: '#f6f8fc', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-          {[
-            { id: 'heart', label: 'Heart Rate' },
-            { id: 'bp', label: 'Blood Pressure' },
-            { id: 'glucose', label: 'Glucose' },
-            { id: 'steps', label: 'Activity' }
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveMetric(tab.id)}
-              style={{
-                padding: '6px 14px',
-                borderRadius: '8px',
-                border: 'none',
-                background: activeMetric === tab.id ? '#07539a' : 'transparent',
-                color: activeMetric === tab.id ? 'white' : '#454c58',
-                fontWeight: activeMetric === tab.id ? 600 : 500,
-                fontSize: '12px',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* Tab Controls + Log Reading Toggle */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '6px', background: '#f6f8fc', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+            {[
+              { id: 'heart', label: 'Heart Rate' },
+              { id: 'bp', label: 'Blood Pressure' },
+              { id: 'glucose', label: 'Glucose' },
+              { id: 'steps', label: 'Activity' }
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveMetric(tab.id)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: activeMetric === tab.id ? '#07539a' : 'transparent',
+                  color: activeMetric === tab.id ? 'white' : '#454c58',
+                  fontWeight: activeMetric === tab.id ? 600 : 500,
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowLogForm(!showLogForm)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '7px 12px',
+              borderRadius: '8px',
+              border: '1px solid #cbd5e1',
+              background: showLogForm ? '#eff6ff' : '#ffffff',
+              color: '#07539a',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer'
+            }}
+          >
+            {showLogForm ? <X size={14} /> : <Plus size={14} />}
+            {showLogForm ? 'Close' : 'Log Reading'}
+          </button>
         </div>
       </div>
+
+      {showLogForm && (
+        <form
+          onSubmit={handleLogReading}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            flexWrap: 'wrap',
+            padding: '12px 14px',
+            marginBottom: '16px',
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px'
+          }}
+        >
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
+            New {current.title}:
+          </span>
+          <input
+            type="number"
+            required
+            min="1"
+            placeholder={activeMetric === 'bp' ? 'Systolic (e.g. 120)' : `Value (${current.unit})`}
+            value={readingValue}
+            onChange={(e) => setReadingValue(e.target.value)}
+            style={{
+              padding: '7px 10px',
+              borderRadius: '8px',
+              border: '1px solid #cbd5e1',
+              fontSize: '12.5px',
+              width: '150px'
+            }}
+          />
+          {activeMetric === 'bp' && (
+            <input
+              type="number"
+              required
+              min="1"
+              placeholder="Diastolic (e.g. 80)"
+              value={diastolicValue}
+              onChange={(e) => setDiastolicValue(e.target.value)}
+              style={{
+                padding: '7px 10px',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                fontSize: '12.5px',
+                width: '150px'
+              }}
+            />
+          )}
+          <button
+            type="submit"
+            disabled={isSaving}
+            style={{
+              padding: '7px 14px',
+              borderRadius: '8px',
+              border: 'none',
+              background: '#07539a',
+              color: '#ffffff',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: isSaving ? 'wait' : 'pointer'
+            }}
+          >
+            {isSaving ? 'Saving...' : 'Save to DB'}
+          </button>
+        </form>
+      )}
 
       {/* Main Metric Cards Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '20px' }}>

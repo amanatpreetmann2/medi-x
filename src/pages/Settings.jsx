@@ -1,26 +1,42 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Settings as SettingsIcon } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 function Settings({ user: propUser, onUpdateUser: propUpdateUser }) {
   const { user: authUser, updateUser: authUpdateUser } = useAuth();
+  const { showToast } = useToast();
   const user = propUser || authUser;
   const onUpdateUser = propUpdateUser || authUpdateUser;
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [emailInput, setEmailInput] = useState(user?.email || "patient@medix.com");
   const [nameInput, setNameInput] = useState(user?.name || "");
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    setEmailInput(user?.email || "patient@medix.com");
+    setNameInput(user?.name || "");
+  }, [user]);
+
+  const handleSave = async (e) => {
     e.preventDefault();
-    if (onUpdateUser) {
-      onUpdateUser({
-        email: emailInput,
-        name: nameInput
-      });
+    setIsSaving(true);
+    try {
+      if (onUpdateUser) {
+        await onUpdateUser({
+          email: emailInput,
+          name: nameInput
+        });
+      }
+      showToast("Account settings updated in MongoDB.", "success");
+      setIsEditing(false);
+    } catch (err) {
+      showToast(err.message || "Failed to update settings.", "error");
+    } finally {
+      setIsSaving(false);
     }
-    setIsEditing(false);
   };
 
   const userDisplay = user?.email || user?.name || "patient@medix.com";
@@ -83,9 +99,10 @@ function Settings({ user: propUser, onUpdateUser: propUpdateUser }) {
                 <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
                   <button
                     type="submit"
-                    style={{ padding: '7px 16px', background: 'var(--blue)', color: 'white', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                    disabled={isSaving}
+                    style={{ padding: '7px 16px', background: 'var(--blue)', color: 'white', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: isSaving ? 'wait' : 'pointer', opacity: isSaving ? 0.75 : 1 }}
                   >
-                    Save Changes
+                    {isSaving ? 'Saving...' : 'Save Changes'}
                   </button>
                   <button
                     type="button"

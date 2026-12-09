@@ -8,7 +8,6 @@ import {
   Edit2,
   FileText
 } from "lucide-react";
-import { getPatientById, updatePatient } from "../utils/hospitalStore";
 import PageHeader from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -20,38 +19,35 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
   const onUpdateUser = propUpdateUser || authUpdateUser;
   const showToast = propShowToast || contextShowToast;
 
-  const patientId = user?.patientId || user?.id || 'MX-1001';
-  const initialPatient = getPatientById(patientId);
-
-  const [patient, setPatient] = useState(initialPatient);
+  const [patient, setPatient] = useState(user);
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
   // Edit form state
-  const [name, setName] = useState(patient?.name || "");
-  const [phone, setPhone] = useState(patient?.phone || "");
-  const [email, setEmail] = useState(patient?.email || "");
-  const [bloodGroup, setBloodGroup] = useState(patient?.bloodGroup || "A+");
-  const [emergencyName, setEmergencyName] = useState(patient?.emergencyContact?.name || "");
-  const [emergencyPhone, setEmergencyPhone] = useState(patient?.emergencyContact?.phone || "");
-  const [emergencyRel, setEmergencyRel] = useState(patient?.emergencyContact?.relationship || "Family");
-  const [medicalHistory, setMedicalHistory] = useState(patient?.medicalHistory || "");
+  const [name, setName] = useState(user?.name || "");
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [bloodGroup, setBloodGroup] = useState(user?.bloodGroup || "B+");
+  const [emergencyName, setEmergencyName] = useState(user?.emergencyContact?.name || "");
+  const [emergencyPhone, setEmergencyPhone] = useState(user?.emergencyContact?.phone || "");
+  const [emergencyRel, setEmergencyRel] = useState(user?.emergencyContact?.relationship || "Family");
+  const [medicalHistory, setMedicalHistory] = useState(user?.medicalHistory || "");
 
-  // Update whenever patientId changes
+  // Sync when authenticated user changes
   React.useEffect(() => {
-    const p = getPatientById(patientId);
-    setPatient(p);
-    setName(p?.name || "");
-    setPhone(p?.phone || "");
-    setEmail(p?.email || "");
-    setBloodGroup(p?.bloodGroup || "A+");
-    setEmergencyName(p?.emergencyContact?.name || "");
-    setEmergencyPhone(p?.emergencyContact?.phone || "");
-    setEmergencyRel(p?.emergencyContact?.relationship || "Family");
-    setMedicalHistory(p?.medicalHistory || "");
-  }, [patientId]);
+    setPatient(user);
+    setName(user?.name || "");
+    setPhone(user?.phone || "");
+    setEmail(user?.email || "");
+    setBloodGroup(user?.bloodGroup || "B+");
+    setEmergencyName(user?.emergencyContact?.name || "");
+    setEmergencyPhone(user?.emergencyContact?.phone || "");
+    setEmergencyRel(user?.emergencyContact?.relationship || "Family");
+    setMedicalHistory(user?.medicalHistory || "");
+  }, [user]);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
 
     const updates = {
@@ -67,17 +63,19 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
       medicalHistory
     };
 
-    const updated = updatePatient(patientId, updates);
-    if (updated) {
-      setPatient(updated);
+    setIsSaving(true);
+    try {
+      const updated = onUpdateUser ? await onUpdateUser(updates) : null;
+      if (updated) setPatient(updated);
       setIsEditing(false);
-      if (onUpdateUser) {
-        onUpdateUser({ name, email, phone });
-      }
-      const msg = "✓ Profile details updated and saved successfully";
+      const msg = "✓ Profile details saved to MongoDB successfully";
       setToastMessage(msg);
       if (showToast) showToast(msg, 'success');
       setTimeout(() => setToastMessage(""), 3500);
+    } catch (err) {
+      if (showToast) showToast(err.message || "Failed to update profile", "error");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -269,9 +267,10 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
             </button>
             <button
               type="submit"
-              style={{ padding: "9px 22px", borderRadius: "8px", border: "none", background: "#0B4F8A", color: "#FFFFFF", fontWeight: 600, fontSize: "13px", cursor: "pointer" }}
+              disabled={isSaving}
+              style={{ padding: "9px 22px", borderRadius: "8px", border: "none", background: "#0B4F8A", color: "#FFFFFF", fontWeight: 600, fontSize: "13px", cursor: isSaving ? "wait" : "pointer", opacity: isSaving ? 0.75 : 1 }}
             >
-              Save Profile Changes
+              {isSaving ? "Saving..." : "Save Profile Changes"}
             </button>
           </div>
         </form>

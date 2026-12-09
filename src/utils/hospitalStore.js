@@ -38,7 +38,7 @@ const DEFAULT_PATIENTS = [
       relationship: 'Spouse',
       phone: '+1 (555) 901-2345'
     },
-    primaryPhysician: 'Dr. Sarah Jenkins, MD (Cardiologist)',
+    primaryPhysician: 'Dr. Manav Sharma, MD (Cardiologist)',
     knownAllergies: [
       { allergen: 'Penicillin', severity: 'Moderate', reaction: 'Diffuse cutaneous rash & pruritus' },
       { allergen: 'Peanuts', severity: 'Severe', reaction: 'Anaphylaxis - Epipen prescribed' }
@@ -64,7 +64,7 @@ const DEFAULT_PATIENTS = [
         period: 'Morning',
         time: '8:00 AM',
         instructions: 'Take with food and full glass of water. Do not skip doses.',
-        doctor: 'Dr. Sarah Jenkins',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Cardiology',
         startDate: '2026-01-10',
         endDate: 'Ongoing',
@@ -82,7 +82,7 @@ const DEFAULT_PATIENTS = [
         period: 'Morning',
         time: '8:30 AM',
         instructions: 'Rinse mouth with water following use. Use spacer for optimal delivery.',
-        doctor: 'Dr. Kevin Reed',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Pulmonology',
         startDate: '2026-03-01',
         endDate: 'Ongoing',
@@ -100,7 +100,7 @@ const DEFAULT_PATIENTS = [
         period: 'Afternoon',
         time: '1:00 PM',
         instructions: 'Take with midday meal.',
-        doctor: 'Dr. Mark Davis',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Internal Medicine',
         startDate: '2026-02-15',
         endDate: '2026-12-31',
@@ -118,7 +118,7 @@ const DEFAULT_PATIENTS = [
         period: 'Evening',
         time: '7:30 PM',
         instructions: 'Take with water after dinner. Avoid grapefruit juice.',
-        doctor: 'Dr. Sarah Jenkins',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Cardiology',
         startDate: '2026-01-10',
         endDate: 'Ongoing',
@@ -136,7 +136,7 @@ const DEFAULT_PATIENTS = [
         period: 'Night',
         time: '10:00 PM',
         instructions: 'Take 30 minutes before bedtime with water for sleep and muscle relaxation.',
-        doctor: 'Dr. Sarah Jenkins',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Cardiology',
         startDate: '2026-04-01',
         endDate: 'Ongoing',
@@ -150,7 +150,7 @@ const DEFAULT_PATIENTS = [
     appointments: [
       {
         id: 'APT-1001',
-        doctor: 'Dr. Sarah Jenkins',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Cardiology',
         date: '2026-11-04',
         month: 'NOV',
@@ -161,11 +161,11 @@ const DEFAULT_PATIENTS = [
         visitType: 'In-Person Consultation',
         reason: 'Hypertension 3-Month Follow-up & BP Monitoring',
         notes: 'Please bring your 14-day home blood pressure logbook.',
-        initials: 'SJ'
+        initials: 'MS'
       },
       {
         id: 'APT-1002',
-        doctor: 'Dr. Kevin Reed',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Pulmonology',
         date: '2026-11-18',
         month: 'NOV',
@@ -176,11 +176,11 @@ const DEFAULT_PATIENTS = [
         visitType: 'Diagnostic Check',
         reason: 'Annual Respiratory Review & Spirometry Test',
         notes: 'Refrain from vigorous exercise and caffeine 4 hours prior.',
-        initials: 'KR'
+        initials: 'JG'
       },
       {
         id: 'APT-1003',
-        doctor: 'Dr. Sarah Jenkins',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Cardiology',
         date: '2026-09-12',
         month: 'SEP',
@@ -191,11 +191,11 @@ const DEFAULT_PATIENTS = [
         visitType: 'Diagnostic ECG',
         reason: 'Baseline Resting 12-Lead Electrocardiogram (ECG)',
         notes: 'Normal sinus rhythm confirmed at 72 bpm. PR & QTc intervals normal.',
-        initials: 'SJ'
+        initials: 'MS'
       },
       {
         id: 'APT-1004',
-        doctor: 'Dr. Mark Davis',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'General Practice',
         date: '2026-08-28',
         month: 'AUG',
@@ -206,7 +206,7 @@ const DEFAULT_PATIENTS = [
         visitType: 'Annual Physical',
         reason: 'Comprehensive Preventive Health Assessment',
         notes: 'All systemic screenings unremarkable. Patient reported high compliance with meds.',
-        initials: 'MD'
+        initials: 'JG'
       }
     ],
     reports: [
@@ -215,8 +215,8 @@ const DEFAULT_PATIENTS = [
         category: 'Blood Work',
         title: 'Comprehensive Metabolic Panel (CMP-14)',
         date: 'Oct 12, 2026',
-        doctor: 'Dr. Emily Smith',
-        initials: 'ES',
+        doctor: 'Dr. Jatin Garg',
+        initials: 'JG',
         status: 'NORMAL',
         type: 'normal-report',
         summary: 'Sodium: 139 mEq/L, Potassium: 4.1 mEq/L, BUN: 14 mg/dL, Creatinine: 0.85 mg/dL. Renal and liver markers within optimal limits.'
@@ -226,8 +226,8 @@ const DEFAULT_PATIENTS = [
         category: 'Diagnostic Imaging',
         title: 'Chest Radiograph (PA & Lateral)',
         date: 'Sep 28, 2026',
-        doctor: 'Dr. Michael Jones',
-        initials: 'MJ',
+        doctor: 'Dr. Jatin Garg',
+        initials: 'JG',
         status: 'NORMAL',
         type: 'normal-report',
         summary: 'Lungs are clear bilaterally. Cardiothoracic ratio normal (<50%). No pleural effusion or active infiltrates.'
@@ -237,8 +237,8 @@ const DEFAULT_PATIENTS = [
         category: 'Lipid Panel',
         title: 'Fasting Lipid & Cholesterol Panel',
         date: 'Sep 12, 2026',
-        doctor: 'Dr. Sarah Jenkins',
-        initials: 'SJ',
+        doctor: 'Dr. Manav Sharma',
+        initials: 'MS',
         status: 'REVIEWED',
         type: 'review-report',
         summary: 'Total Cholesterol: 198 mg/dL, HDL: 56 mg/dL, LDL: 118 mg/dL, Triglycerides: 120 mg/dL. Statin therapy effective.'
@@ -249,7 +249,7 @@ const DEFAULT_PATIENTS = [
         id: 'notif_101',
         category: 'appointment',
         title: 'Upcoming Cardiology Appointment',
-        message: 'Your follow-up with Dr. Sarah Jenkins is scheduled for Nov 04, 2026 at 10:00 AM.',
+        message: 'Your follow-up with Dr. Manav Sharma is scheduled for Nov 04, 2026 at 10:00 AM.',
         timestamp: '2 hours ago',
         read: false,
         priority: 'high'
@@ -303,7 +303,7 @@ const DEFAULT_PATIENTS = [
       relationship: 'Spouse',
       phone: '+1 (555) 432-1098'
     },
-    primaryPhysician: 'Dr. Alan Smith, MD (Endocrinologist)',
+    primaryPhysician: 'Dr. Jatin Garg, MD (Endocrinologist)',
     knownAllergies: [
       { allergen: 'Sulfa Antibiotics', severity: 'Moderate', reaction: 'Generalized erythematous hives & fever' },
       { allergen: 'Latex', severity: 'Mild', reaction: 'Localized contact urticaria' }
@@ -329,7 +329,7 @@ const DEFAULT_PATIENTS = [
         period: 'Morning',
         time: '8:00 AM',
         instructions: 'Take with breakfast to minimize gastrointestinal discomfort.',
-        doctor: 'Dr. Alan Smith',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Endocrinology',
         startDate: '2026-01-05',
         endDate: 'Ongoing',
@@ -347,7 +347,7 @@ const DEFAULT_PATIENTS = [
         period: 'Morning',
         time: '8:30 AM',
         instructions: 'Take 30 minutes before morning meal. Monitor for signs of hypoglycemia.',
-        doctor: 'Dr. Alan Smith',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Endocrinology',
         startDate: '2026-02-01',
         endDate: 'Ongoing',
@@ -365,7 +365,7 @@ const DEFAULT_PATIENTS = [
         period: 'Afternoon',
         time: '1:30 PM',
         instructions: 'Take with midday lunch for knee cartilage and joint support.',
-        doctor: 'Dr. Emily Smith',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Orthopedics',
         startDate: '2026-03-10',
         endDate: 'Ongoing',
@@ -383,7 +383,7 @@ const DEFAULT_PATIENTS = [
         period: 'Evening',
         time: '7:00 PM',
         instructions: 'Take with evening meal.',
-        doctor: 'Dr. Alan Smith',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Endocrinology',
         startDate: '2026-01-05',
         endDate: 'Ongoing',
@@ -401,7 +401,7 @@ const DEFAULT_PATIENTS = [
         period: 'Evening',
         time: '8:00 PM',
         instructions: 'Take with water following dinner.',
-        doctor: 'Dr. Sarah Jenkins',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Cardiology',
         startDate: '2026-01-15',
         endDate: 'Ongoing',
@@ -419,7 +419,7 @@ const DEFAULT_PATIENTS = [
         period: 'Night',
         time: '10:15 PM',
         instructions: 'Dissolve in mouth 20 minutes prior to sleep.',
-        doctor: 'Dr. Alan Smith',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Endocrinology',
         startDate: '2026-03-01',
         endDate: 'Ongoing',
@@ -433,7 +433,7 @@ const DEFAULT_PATIENTS = [
     appointments: [
       {
         id: 'APT-2001',
-        doctor: 'Dr. Alan Smith',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Endocrinology',
         date: '2026-11-08',
         month: 'NOV',
@@ -444,11 +444,11 @@ const DEFAULT_PATIENTS = [
         visitType: 'Consultation & Review',
         reason: 'Quarterly HbA1c & Diabetic Care Assessment',
         notes: 'Fasting blood draw scheduled 45 minutes prior at Outpatient Lab.',
-        initials: 'AS'
+        initials: 'JG'
       },
       {
         id: 'APT-2002',
-        doctor: 'Dr. Emily Smith',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Orthopedics',
         date: '2026-11-22',
         month: 'NOV',
@@ -459,11 +459,11 @@ const DEFAULT_PATIENTS = [
         visitType: 'Follow-up Evaluation',
         reason: 'Bilateral Knee Joint Pain & Mobility Evaluation',
         notes: 'Wear comfortable athletic attire suitable for mobility testing.',
-        initials: 'ES'
+        initials: 'MS'
       },
       {
         id: 'APT-2003',
-        doctor: 'Dr. Alan Smith',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Endocrinology',
         date: '2026-08-14',
         month: 'AUG',
@@ -474,7 +474,7 @@ const DEFAULT_PATIENTS = [
         visitType: 'Diabetic Screening',
         reason: 'Comprehensive Monofilament Foot & Retinal Screening',
         notes: 'Monofilament test demonstrated intact protective sensation bilaterally.',
-        initials: 'AS'
+        initials: 'JG'
       }
     ],
     reports: [
@@ -483,8 +483,8 @@ const DEFAULT_PATIENTS = [
         category: 'Endocrinology',
         title: 'Glycated Hemoglobin (HbA1c) & Glucose Panel',
         date: 'Oct 08, 2026',
-        doctor: 'Dr. Alan Smith',
-        initials: 'AS',
+        doctor: 'Dr. Jatin Garg',
+        initials: 'JG',
         status: 'NORMAL',
         type: 'normal-report',
         summary: 'HbA1c: 7.1% (Target <7.2%), Fasting Blood Glucose: 136 mg/dL. Demonstrates stable glycemic control.'
@@ -494,8 +494,8 @@ const DEFAULT_PATIENTS = [
         category: 'Renal Panel',
         title: 'Renal Function & Urine Microalbumin',
         date: 'Sep 20, 2026',
-        doctor: 'Dr. Alan Smith',
-        initials: 'AS',
+        doctor: 'Dr. Jatin Garg',
+        initials: 'JG',
         status: 'NORMAL',
         type: 'normal-report',
         summary: 'eGFR: >90 mL/min/1.73m², Urine Albumin/Creatinine Ratio: 18 mg/g (Normal <30). No evidence of diabetic nephropathy.'
@@ -506,7 +506,7 @@ const DEFAULT_PATIENTS = [
         id: 'notif_201',
         category: 'appointment',
         title: 'Upcoming Endocrinology Consultation',
-        message: 'Your HbA1c review with Dr. Alan Smith is set for Nov 08 at 11:15 AM.',
+        message: 'Your HbA1c review with Dr. Jatin Garg is set for Nov 08 at 11:15 AM.',
         timestamp: '1 day ago',
         read: false,
         priority: 'high'
@@ -542,7 +542,7 @@ const DEFAULT_PATIENTS = [
       relationship: 'Sister',
       phone: '+1 (555) 876-5432'
     },
-    primaryPhysician: 'Dr. Emily Smith, MD (Sports Medicine)',
+    primaryPhysician: 'Dr. Manav Sharma, MD (Sports Medicine)',
     knownAllergies: [
       { allergen: 'No Known Drug Allergies (NKDA)', severity: 'None', reaction: 'No documented drug allergies' }
     ],
@@ -567,7 +567,7 @@ const DEFAULT_PATIENTS = [
         period: 'Morning',
         time: '7:30 AM',
         instructions: 'Take on empty stomach with Vitamin C juice. Do not consume milk, tea, or antacids within 2 hours.',
-        doctor: 'Dr. Lisa Wong',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Hematology',
         startDate: '2026-02-10',
         endDate: '2026-11-30',
@@ -585,7 +585,7 @@ const DEFAULT_PATIENTS = [
         period: 'Morning',
         time: '7:30 AM',
         instructions: 'Take concomitantly with iron supplement to enhance gastrointestinal absorption.',
-        doctor: 'Dr. Lisa Wong',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Hematology',
         startDate: '2026-02-10',
         endDate: '2026-11-30',
@@ -603,7 +603,7 @@ const DEFAULT_PATIENTS = [
         period: 'Afternoon',
         time: '1:30 PM',
         instructions: 'Take with food only if post-physical-therapy swelling or discomfort occurs.',
-        doctor: 'Dr. Emily Smith',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Sports Medicine',
         startDate: '2026-06-15',
         endDate: 'As Needed',
@@ -621,7 +621,7 @@ const DEFAULT_PATIENTS = [
         period: 'Evening',
         time: '7:00 PM',
         instructions: 'Take with dinner. Keeps adequate separation from morning iron intake.',
-        doctor: 'Dr. Lisa Wong',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Hematology',
         startDate: '2026-03-01',
         endDate: 'Ongoing',
@@ -636,7 +636,7 @@ const DEFAULT_PATIENTS = [
     appointments: [
       {
         id: 'APT-3001',
-        doctor: 'Dr. Emily Smith',
+        doctor: 'Dr. Manav Sharma',
         specialty: 'Orthopedics & Sports Medicine',
         date: '2026-11-12',
         month: 'NOV',
@@ -647,11 +647,11 @@ const DEFAULT_PATIENTS = [
         visitType: 'Rehab Progression Test',
         reason: 'Post-ACL 16-Week Functional Recovery & Isokinetic Strength Assessment',
         notes: 'Wear athletic shorts and running shoes for treadmill gait analysis.',
-        initials: 'ES'
+        initials: 'MS'
       },
       {
         id: 'APT-3002',
-        doctor: 'Dr. Lisa Wong',
+        doctor: 'Dr. Jatin Garg',
         specialty: 'Hematology',
         date: '2026-10-02',
         month: 'OCT',
@@ -662,7 +662,7 @@ const DEFAULT_PATIENTS = [
         visitType: 'Follow-up Lab Review',
         reason: 'Serum Ferritin & Iron Saturation Re-evaluation',
         notes: 'Ferritin increased from baseline 14 ng/mL to 38 ng/mL. Patient reports improved energy.',
-        initials: 'LW'
+        initials: 'JG'
       }
     ],
     reports: [
@@ -671,8 +671,8 @@ const DEFAULT_PATIENTS = [
         category: 'Hematology',
         title: 'Complete Blood Count (CBC) with Ferritin & TIBC',
         date: 'Oct 02, 2026',
-        doctor: 'Dr. Lisa Wong',
-        initials: 'LW',
+        doctor: 'Dr. Jatin Garg',
+        initials: 'JG',
         status: 'NORMAL',
         type: 'normal-report',
         summary: 'Hemoglobin: 13.2 g/dL (Normal: 12.0-15.5), Ferritin: 38 ng/mL (Normal: 15-150), Transferrin Saturation: 28%. Anemia successfully resolved.'
@@ -682,8 +682,8 @@ const DEFAULT_PATIENTS = [
         category: 'MRI Imaging',
         title: 'Left Knee 3T MRI (Post-Operative ACL Review)',
         date: 'Aug 20, 2026',
-        doctor: 'Dr. Michael Jones',
-        initials: 'MJ',
+        doctor: 'Dr. Manav Sharma',
+        initials: 'MS',
         status: 'NORMAL',
         type: 'normal-report',
         summary: 'Reconstructed ACL graft is continuous and correctly oriented in the intercondylar notch. No tunnel widening, arthrofibrosis, or meniscal retear.'
@@ -694,7 +694,7 @@ const DEFAULT_PATIENTS = [
         id: 'notif_301',
         category: 'appointment',
         title: 'Rehab Assessment Scheduled',
-        message: 'Post-ACL 16-Week functional test with Dr. Emily Smith on Nov 12 at 4:00 PM.',
+        message: 'Post-ACL 16-Week functional test with Dr. Manav Sharma on Nov 12 at 4:00 PM.',
         timestamp: '1 day ago',
         read: false,
         priority: 'high'
@@ -814,6 +814,94 @@ export function getAllPatients() {
         };
       }
       return p;
+    });
+
+    // Auto-migrate legacy demo doctor names to Dr. Manav Sharma & Dr. Jatin Garg
+    const doctorNameMap = {
+      'Dr. Sarah Jenkins': 'Dr. Manav Sharma',
+      'Dr. Emily Smith': 'Dr. Manav Sharma',
+      'Dr. Emily Vance': 'Dr. Manav Sharma',
+      'Dr. Emily Rodriguez': 'Dr. Manav Sharma',
+      'Dr. Kevin Reed': 'Dr. Jatin Garg',
+      'Dr. Mark Davis': 'Dr. Jatin Garg',
+      'Dr. Michael Jones': 'Dr. Jatin Garg',
+      'Dr. Michael Chen': 'Dr. Jatin Garg',
+      'Dr. Michael Chang': 'Dr. Jatin Garg',
+      'Dr. Alan Smith': 'Dr. Jatin Garg',
+      'Dr. Lisa Wong': 'Dr. Jatin Garg',
+      'Dr. Robert Hayes': 'Dr. Jatin Garg'
+    };
+
+    const mapDoctorText = (text) => {
+      if (!text || typeof text !== 'string') return text;
+      let next = text;
+      for (const [oldDoc, newDoc] of Object.entries(doctorNameMap)) {
+        if (next.includes(oldDoc)) {
+          next = next.split(oldDoc).join(newDoc);
+        }
+      }
+      return next;
+    };
+
+    const getDoctorInitials = (docName, fallback) => {
+      if (docName === 'Dr. Manav Sharma') return 'MS';
+      if (docName === 'Dr. Jatin Garg') return 'JG';
+      return fallback;
+    };
+
+    parsed = parsed.map(p => {
+      let changed = false;
+      const nextPrimary = mapDoctorText(p.primaryPhysician);
+      if (nextPrimary !== p.primaryPhysician) changed = true;
+
+      const nextMeds = (p.medications || []).map(m => {
+        const nextDoc = mapDoctorText(m.doctor);
+        if (nextDoc !== m.doctor) {
+          changed = true;
+          return { ...m, doctor: nextDoc };
+        }
+        return m;
+      });
+
+      const nextAppts = (p.appointments || []).map(a => {
+        const nextDoc = mapDoctorText(a.doctor);
+        const nextInitials = getDoctorInitials(nextDoc, a.initials);
+        if (nextDoc !== a.doctor || nextInitials !== a.initials) {
+          changed = true;
+          return { ...a, doctor: nextDoc, initials: nextInitials };
+        }
+        return a;
+      });
+
+      const nextReports = (p.reports || []).map(r => {
+        const nextDoc = mapDoctorText(r.doctor);
+        const nextInitials = getDoctorInitials(nextDoc, r.initials);
+        if (nextDoc !== r.doctor || nextInitials !== r.initials) {
+          changed = true;
+          return { ...r, doctor: nextDoc, initials: nextInitials };
+        }
+        return r;
+      });
+
+      const nextNotifs = (p.notifications || []).map(n => {
+        const nextMsg = mapDoctorText(n.message);
+        if (nextMsg !== n.message) {
+          changed = true;
+          return { ...n, message: nextMsg };
+        }
+        return n;
+      });
+
+      if (!changed) return p;
+      needsUpdate = true;
+      return {
+        ...p,
+        primaryPhysician: nextPrimary,
+        medications: nextMeds,
+        appointments: nextAppts,
+        reports: nextReports,
+        notifications: nextNotifs
+      };
     });
 
     if (needsUpdate) {

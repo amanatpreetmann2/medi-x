@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 
 export default function Login({ onLogin, onLoginSuccess }) {
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
-  const { login, isLoggedIn } = useAuth();
+  const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -21,7 +21,6 @@ export default function Login({ onLogin, onLoginSuccess }) {
   }, [isLoggedIn, navigate]);
 
   const handleSuccessfulLogin = (userData) => {
-    login(userData);
     if (onLogin) onLogin(userData);
     if (onLoginSuccess) onLoginSuccess(userData);
     const destination = location.state?.from?.pathname || '/dashboard';

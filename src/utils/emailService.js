@@ -57,7 +57,7 @@ export function generateEmailContent({ type, patient, appointment, recipient }) 
 
   const appt = appointment || (patient?.appointments && patient.appointments[0]) || {
     id: 'APT-1001',
-    doctor: 'Dr. Sarah Jenkins',
+    doctor: 'Dr. Manav Sharma',
     specialty: 'Cardiology',
     date: '2026-11-04',
     time: '10:00 AM',
@@ -197,7 +197,7 @@ export function generateEmailContent({ type, patient, appointment, recipient }) 
             <p style="margin: 4px 0; font-size: 13px;"><strong>Patient ID:</strong> <span style="color: #0B4F8A; font-weight: 700;">${patient.id}</span></p>
             <p style="margin: 4px 0; font-size: 13px;"><strong>Age & Gender:</strong> ${patient.age} yrs (${patient.gender})</p>
             <p style="margin: 4px 0; font-size: 13px;"><strong>Blood Group:</strong> <span style="background: #FEE2E2; color: #991B1B; padding: 2px 6px; border-radius: 4px; font-weight: 700;">${patient.bloodGroup}</span></p>
-            <p style="margin: 4px 0; font-size: 13px;"><strong>Primary Physician:</strong> ${patient.primaryPhysician || 'Dr. Sarah Jenkins'}</p>
+            <p style="margin: 4px 0; font-size: 13px;"><strong>Primary Physician:</strong> ${patient.primaryPhysician || 'Dr. Manav Sharma'}</p>
           </div>
 
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px;">

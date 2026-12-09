@@ -167,9 +167,17 @@ export function getRememberedCredentials() {
     if (email === 'marcus.vance@medix.com') email = 'ananya.singh@medix.com';
     if (email === 'elena.rostova@medix.com') email = 'rahul.mehta@medix.com';
 
+    // Strip any legacy plain-text password if present
+    if (parsed.password) {
+      localStorage.setItem(
+        STORAGE_KEY_REMEMBER,
+        JSON.stringify({ email, rememberMe: parsed.rememberMe !== false })
+      );
+    }
+
     return {
       email,
-      password: parsed.password || '',
+      password: '',
       rememberMe: parsed.rememberMe !== false
     };
   } catch (err) {
@@ -179,16 +187,15 @@ export function getRememberedCredentials() {
 }
 
 /**
- * Save or clear remembered login credentials based on rememberMe flag
+ * Save or clear remembered login email based on rememberMe flag (never stores plain-text passwords)
  */
-export function saveRememberedCredentials({ email, password, rememberMe }) {
+export function saveRememberedCredentials({ email, rememberMe }) {
   try {
-    if (rememberMe) {
+    if (rememberMe && email) {
       localStorage.setItem(
         STORAGE_KEY_REMEMBER,
         JSON.stringify({
           email: (email || '').trim(),
-          password: password || '',
           rememberMe: true,
           savedAt: new Date().toISOString()
         })

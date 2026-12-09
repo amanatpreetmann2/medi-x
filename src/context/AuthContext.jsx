@@ -1,66 +1,148 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   getStoredAuth,
   setStoredAuth,
   clearStoredAuth,
-  saveRegisteredAccount
+  saveRememberedCredentials
 } from '../utils/authStorage';
 import {
-  getPatientById,
-  getActivePatientId,
-  setActivePatientId,
-  ensurePatientRecord
-} from '../utils/hospitalStore';
+  apiRequest,
+  getAuthToken,
+  setAuthToken,
+  clearAuthToken
+} from '../utils/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const initialToken = getAuthToken();
   const initialAuth = getStoredAuth();
-  const currentPatientId =
-    initialAuth?.user?.patientId || initialAuth?.user?.id || getActivePatientId();
-  const latestPatient = getPatientById(currentPatientId);
 
-  const [isLoggedIn, setIsLoggedIn] = useState(initialAuth.isLoggedIn);
-  const [user, setUser] = useState(
-    latestPatient
-      ? { ...(initialAuth.user || {}), ...latestPatient }
-      : initialAuth.user || getPatientById('MX-1001')
-  );
-  const [loading] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(Boolean(initialToken && initialAuth.isLoggedIn));
+  const [user, setUser] = useState(initialToken ? initialAuth.user : null);
+  const [loading, setLoading] = useState(Boolean(initialToken));
 
-  // Sync with localStorage on changes
-  const login = (userData) => {
-    const id = userData.patientId || userData.id;
-    if (id) setActivePatientId(id);
-    ensurePatientRecord(userData);
-    const matchedPatient = getPatientById(id) || userData;
-    const finalUser = { ...matchedPatient, ...userData };
-    setUser(finalUser);
+  const applyAuthenticatedSession = useCallback((token, userData) => {
+    if (token) setAuthToken(token);
+    setUser(userData);
     setIsLoggedIn(true);
-    setStoredAuth(finalUser);
+    setStoredAuth(userData);
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const token = getAuthToken();
+    if (!token) {
+      setLoading(false);
+      setIsLoggedIn(false);
+      setUser(null);
+      return null;
+    }
+
+    try {
+      const data = await apiRequest('/api/auth/me');
+      if (data?.user) {
+        setUser(data.user);
+        setIsLoggedIn(true);
+        setStoredAuth(data.user);
+        return data.user;
+      }
+      return null;
+    } catch (err) {
+      if (err.status === 401) {
+        clearAuthToken();
+        clearStoredAuth();
+        setIsLoggedIn(false);
+        setUser(null);
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (initialToken) {
+      refreshProfile();
+    } else {
+      setLoading(false);
+    }
+  }, [initialToken, refreshProfile]);
+
+  const loginWithEmail = async ({ email, password, rememberMe }) => {
+    const data = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    saveRememberedCredentials({ email, rememberMe });
+    applyAuthenticatedSession(data.token, data.user);
+    return data.user;
   };
 
-  const logout = () => {
+  const registerWithEmail = async ({ name, email, password, rememberMe }) => {
+    const data = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password })
+    });
+    saveRememberedCredentials({ email, rememberMe });
+    applyAuthenticatedSession(data.token, data.user);
+    return data.user;
+  };
+
+  const loginWithGoogle = async ({ email, name, avatar }) => {
+    const data = await apiRequest('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ email, name, avatar })
+    });
+    saveRememberedCredentials({ email, rememberMe: true });
+    applyAuthenticatedSession(data.token, data.user);
+    return data.user;
+  };
+
+  const login = (userData) => {
+    if (userData) {
+      setUser(userData);
+      setIsLoggedIn(true);
+      setStoredAuth(userData);
+    }
+  };
+
+  const logout = async () => {
+    const token = getAuthToken();
+    if (token) {
+      try {
+        await apiRequest('/api/auth/logout', { method: 'POST' });
+      } catch {
+        // Proceed with client-side session clear even if server is unreachable
+      }
+    }
+    clearAuthToken();
     clearStoredAuth();
     setIsLoggedIn(false);
     setUser(null);
   };
 
-  const switchPatient = (patient) => {
-    const id = patient.id || patient.patientId;
-    if (id) setActivePatientId(id);
-    setUser(patient);
-    setStoredAuth(patient);
+  const switchPatient = async (patient) => {
+    if (!patient?.email) return null;
+    const data = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: patient.email,
+        password: patient.password || 'MedixPatient2026!'
+      })
+    });
+    applyAuthenticatedSession(data.token, data.user);
+    return data.user;
   };
 
-  const updateUser = (updatedFields) => {
-    const updated = {
-      ...(user || {}),
-      ...updatedFields
-    };
-    setUser(updated);
-    setStoredAuth(updated);
-    saveRegisteredAccount(updated);
+  const updateUser = async (updatedFields) => {
+    const data = await apiRequest('/api/patients/me', {
+      method: 'PUT',
+      body: JSON.stringify(updatedFields)
+    });
+    const updatedUser = data.patient || { ...(user || {}), ...updatedFields };
+    setUser(updatedUser);
+    setStoredAuth(updatedUser);
+    return updatedUser;
   };
 
   const value = {
@@ -68,9 +150,13 @@ export function AuthProvider({ children }) {
     isLoggedIn,
     loading,
     login,
+    loginWithEmail,
+    registerWithEmail,
+    loginWithGoogle,
     logout,
     switchPatient,
-    updateUser
+    updateUser,
+    refreshProfile
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

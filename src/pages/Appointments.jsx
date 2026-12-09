@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import {
   Calendar,
@@ -9,19 +10,20 @@ import {
   X,
   CalendarCheck,
   CalendarX,
-  CalendarDays
+  CalendarDays,
+  AlertCircle,
+  Loader2
 } from "lucide-react";
-import {
-  getPatientById
-} from "../utils/hospitalStore";
 import { sendEmailNotification } from "../utils/emailService";
 import { useSelector, useDispatch } from "react-redux";
 import {
   selectAllAppointments,
+  selectAppointmentsStatus,
+  selectAppointmentsError,
   addAppointment as addApptAction,
   rescheduleAppointment as rescheduleApptAction,
   cancelAppointment as cancelApptAction,
-  loadPatientAppointments
+  fetchAppointments
 } from "../store/slices/appointmentsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -34,9 +36,11 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
 
   const dispatch = useDispatch();
   const appointments = useSelector(selectAllAppointments);
+  const apptsStatus = useSelector(selectAppointmentsStatus);
+  const apptsError = useSelector(selectAppointmentsError);
 
-  const patientId = user?.patientId || user?.id || 'MX-1001';
-  const patient = getPatientById(patientId);
+  const patient = user;
+  const patientKey = user?._id || user?.patientId || user?.id;
 
   const [tab, setTab] = useState("Upcoming");
   const [selectedAppt, setSelectedAppt] = useState(null);
@@ -50,7 +54,7 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
   const [newTime, setNewTime] = useState("10:00 AM");
 
   // Booking form state
-  const [bookDoctor, setBookDoctor] = useState("Dr. Sarah Jenkins");
+  const [bookDoctor, setBookDoctor] = useState("Dr. Manav Sharma");
   const [bookSpecialty, setBookSpecialty] = useState("Cardiology");
   const [bookDate, setBookDate] = useState(() => new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0]);
   const [bookTime, setBookTime] = useState("10:30 AM");
@@ -58,59 +62,83 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
   const [bookReason, setBookReason] = useState("");
   const [sendEmailPrompt, setSendEmailPrompt] = useState(true);
 
-  // Sync Redux state whenever patientId changes
+  // Sync Redux state whenever patient changes
   useEffect(() => {
-    dispatch(loadPatientAppointments(patientId));
-  }, [patientId, dispatch]);
+    if (patientKey && apptsStatus === "idle") {
+      dispatch(fetchAppointments());
+    }
+  }, [patientKey, apptsStatus, dispatch]);
 
-  const notify = (msg) => {
+  const notify = (msg, type = "success") => {
     setToastMessage(msg);
-    if (showToast) showToast(msg, 'success');
+    if (showToast) showToast(msg, type);
     setTimeout(() => setToastMessage(""), 4000);
   };
 
-  // Filter Upcoming vs Past/Cancelled from Redux store
-  const upcomingList = appointments.filter(a => a.status === 'Upcoming');
-  const pastList = appointments.filter(a => a.status === 'Completed' || a.status === 'Cancelled');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = (searchParams.get("q") || "").trim();
 
-  // Handle Reschedule via Redux Dispatch
-  const handleConfirmReschedule = (e) => {
+  // Filter Upcoming vs Past/Cancelled from Redux store (and optional ?q= search query)
+  const matchesQuery = (appt) => {
+    if (!urlQuery) return true;
+    const q = urlQuery.toLowerCase();
+    return `${appt.doctor || ""} ${appt.specialty || ""} ${appt.reason || ""} ${appt.department || ""} ${appt.date || ""} ${appt.status || ""}`
+      .toLowerCase()
+      .includes(q);
+  };
+  const upcomingList = appointments.filter(a => a.status === 'Upcoming' && matchesQuery(a));
+  const pastList = appointments.filter(a => (a.status === 'Completed' || a.status === 'Cancelled') && matchesQuery(a));
+
+  useEffect(() => {
+    if (urlQuery && upcomingList.length === 0 && pastList.length > 0) {
+      setTab("Past");
+    }
+  }, [urlQuery, upcomingList.length, pastList.length]);
+
+  // Handle Reschedule via Redux Thunk -> MongoDB
+  const handleConfirmReschedule = async (e) => {
     e.preventDefault();
     if (!newDate) return;
 
-    dispatch(rescheduleApptAction({
-      patientId,
-      appointmentId: rescheduleModalAppt.id,
-      newDate,
-      newTime
-    }));
+    try {
+      await dispatch(rescheduleApptAction({
+        appointmentId: rescheduleModalAppt.id || rescheduleModalAppt._id,
+        newDate,
+        newTime
+      })).unwrap();
 
-    setRescheduleModalAppt(null);
-    notify(`✓ Appointment rescheduled to ${newDate} at ${newTime}`);
+      setRescheduleModalAppt(null);
+      notify(`✓ Appointment rescheduled to ${newDate} at ${newTime}`);
 
-    if (sendEmailPrompt) {
-      sendEmailNotification({
-        type: 'appointment_confirmation',
-        patient,
-        appointment: { ...rescheduleModalAppt, date: newDate, time: newTime },
-        recipient: { name: patient.name, email: patient.email }
-      });
+      if (sendEmailPrompt && patient) {
+        sendEmailNotification({
+          type: 'appointment_confirmation',
+          patient,
+          appointment: { ...rescheduleModalAppt, date: newDate, time: newTime },
+          recipient: { name: patient.name, email: patient.email }
+        });
+      }
+    } catch (err) {
+      notify(err || "Failed to reschedule appointment", "error");
     }
   };
 
-  // Handle Cancel via Redux Dispatch
-  const handleConfirmCancel = () => {
+  // Handle Cancel via Redux Thunk -> MongoDB
+  const handleConfirmCancel = async () => {
     if (!cancelModalAppt) return;
-    dispatch(cancelApptAction({
-      patientId,
-      appointmentId: cancelModalAppt.id
-    }));
-    setCancelModalAppt(null);
-    notify(`Appointment ${cancelModalAppt.id} was successfully cancelled.`);
+    try {
+      await dispatch(cancelApptAction({
+        appointmentId: cancelModalAppt.id || cancelModalAppt._id
+      })).unwrap();
+      setCancelModalAppt(null);
+      notify(`Appointment was successfully cancelled.`);
+    } catch (err) {
+      notify(err || "Failed to cancel appointment", "error");
+    }
   };
 
-  // Handle Booking via Redux Dispatch
-  const handleConfirmBooking = (e) => {
+  // Handle Booking via Redux Thunk -> MongoDB
+  const handleConfirmBooking = async (e) => {
     e.preventDefault();
     if (!bookDoctor || !bookDate) return;
 
@@ -123,22 +151,22 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
       reason: bookReason || 'Routine Clinical Consultation'
     };
 
-    dispatch(addApptAction({
-      patientId,
-      appointmentData
-    }));
+    try {
+      await dispatch(addApptAction({ appointmentData })).unwrap();
+      setIsBookModalOpen(false);
+      setBookReason("");
+      notify(`✓ Appointment booked with ${bookDoctor} on ${bookDate}`);
 
-    setIsBookModalOpen(false);
-    setBookReason("");
-    notify(`✓ Appointment booked with ${bookDoctor} on ${bookDate}`);
-
-    if (sendEmailPrompt) {
-      sendEmailNotification({
-        type: 'appointment_confirmation',
-        patient,
-        appointment: appointmentData,
-        recipient: { name: patient.name, email: patient.email }
-      });
+      if (sendEmailPrompt && patient) {
+        sendEmailNotification({
+          type: 'appointment_confirmation',
+          patient,
+          appointment: appointmentData,
+          recipient: { name: patient.name, email: patient.email }
+        });
+      }
+    } catch (err) {
+      notify(err || "Failed to book appointment", "error");
     }
   };
 
@@ -201,6 +229,20 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
         }
       />
 
+      {apptsStatus === "loading" && appointments.length === 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", marginBottom: "16px", borderRadius: "10px", background: "#EFF6FF", border: "1px solid #BFDBFE", color: "#1E40AF", fontSize: "13px", fontWeight: 600 }}>
+          <Loader2 size={16} className="spin" />
+          <span>Loading appointments from MongoDB...</span>
+        </div>
+      )}
+
+      {apptsError && (
+        <div className="error-banner" style={{ marginBottom: "16px" }} role="alert">
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{apptsError}</span>
+        </div>
+      )}
+
       {/* TABS: UPCOMING & PAST (Unified Divider Spacing) */}
       <div className="medix-tabs-divider">
         <button
@@ -244,6 +286,18 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
           <Clock size={16} />
           Past & History ({pastList.length})
         </button>
+
+        {urlQuery && (
+          <button
+            type="button"
+            className="search-filter-chip"
+            onClick={() => setSearchParams({})}
+            title="Clear appointment search filter"
+          >
+            <span>Filtered: &ldquo;{urlQuery}&rdquo;</span>
+            <X size={14} />
+          </button>
+        )}
       </div>
 
       {/* APPOINTMENTS LIST */}
@@ -525,27 +579,18 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
                   onChange={(e) => {
                     const doc = e.target.value;
                     setBookDoctor(doc);
-                    if (doc.includes("Sarah")) {
+                    if (doc.includes("Manav")) {
                       setBookSpecialty("Cardiology");
                       setBookDepartment("Cardiovascular Care Center - Suite 4B");
-                    } else if (doc.includes("Alan")) {
-                      setBookSpecialty("Endocrinology");
-                      setBookDepartment("Diabetes & Metabolism Center - Room 104");
-                    } else if (doc.includes("Emily")) {
-                      setBookSpecialty("Orthopedics");
-                      setBookDepartment("Joint & Sports Pavilion West");
                     } else {
-                      setBookSpecialty("General Practice");
-                      setBookDepartment("Ambulatory Primary Care");
+                      setBookSpecialty("Neurology & General Medicine");
+                      setBookDepartment("Specialty Care Wing - Room 204");
                     }
                   }}
                   style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", fontSize: "13px", boxSizing: "border-box", background: "var(--color-card-bg, #FFFFFF)", color: "var(--text, #0F172A)" }}
                 >
-                  <option value="Dr. Sarah Jenkins">Dr. Sarah Jenkins (Cardiology)</option>
-                  <option value="Dr. Alan Smith">Dr. Alan Smith (Endocrinology)</option>
-                  <option value="Dr. Emily Smith">Dr. Emily Smith (Orthopedics & Sports Med)</option>
-                  <option value="Dr. Kevin Reed">Dr. Kevin Reed (Pulmonology)</option>
-                  <option value="Dr. Mark Davis">Dr. Mark Davis (General Practice)</option>
+                  <option value="Dr. Manav Sharma">Dr. Manav Sharma (Cardiology)</option>
+                  <option value="Dr. Jatin Garg">Dr. Jatin Garg (Neurology & General Medicine)</option>
                 </select>
               </div>
 

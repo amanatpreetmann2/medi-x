@@ -5,19 +5,22 @@ import GoogleSignInModal, { GoogleIcon } from './GoogleSignInModal';
 import {
   getRememberedCredentials,
   saveRememberedCredentials,
-  authenticateWithEmail,
-  authenticateWithGoogle,
   isValidEmail
 } from '../utils/authStorage';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 
 export default function LoginForm({ onLoginSuccess, onOpenForgotPassword }) {
-  // Read remembered credentials from localStorage on initial render
+  const { loginWithEmail, registerWithEmail, loginWithGoogle } = useAuth();
+  const { showToast } = useToast();
+
+  // Read remembered email from localStorage on initial render (never stores plain-text password)
   const remembered = getRememberedCredentials();
 
   const [isSignUp, setIsSignUp] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState(remembered.email || '');
-  const [password, setPassword] = useState(remembered.password || '');
+  const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(remembered.rememberMe);
@@ -25,10 +28,10 @@ export default function LoginForm({ onLoginSuccess, onOpenForgotPassword }) {
   const [errorMessage, setErrorMessage] = useState('');
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
   const [hasRememberedCreds, setHasRememberedCreds] = useState(
-    Boolean(remembered.email && remembered.password)
+    Boolean(remembered.email)
   );
 
-  // If user edits email or password, clear the remembered badge
+  // If user edits email, clear the remembered badge
   const handleEmailChange = (val) => {
     setEmail(val);
     setErrorMessage('');
@@ -40,26 +43,23 @@ export default function LoginForm({ onLoginSuccess, onOpenForgotPassword }) {
   const handlePasswordChange = (val) => {
     setPassword(val);
     setErrorMessage('');
-    if (hasRememberedCreds && val !== remembered.password) {
-      setHasRememberedCreds(false);
-    }
   };
 
   const handleClearSavedCredentials = () => {
     setEmail('');
     setPassword('');
     setHasRememberedCreds(false);
-    saveRememberedCredentials({ email: '', password: '', rememberMe: false });
+    saveRememberedCredentials({ email: '', rememberMe: false });
     setRememberMe(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
     const cleanEmail = email.trim();
 
-    // 1. Validate Email with real email regex
+    // 1. Validate Email
     if (!cleanEmail) {
       setErrorMessage('Please enter an email address.');
       return;
@@ -78,8 +78,8 @@ export default function LoginForm({ onLoginSuccess, onOpenForgotPassword }) {
 
     // 3. Validate Sign Up specific fields
     if (isSignUp) {
-      if (!fullName.trim()) {
-        setErrorMessage('Please enter your full name.');
+      if (!fullName.trim() || fullName.trim().length < 2) {
+        setErrorMessage('Please enter your full name (at least 2 characters).');
         return;
       }
       if (password !== confirmPassword) {
@@ -90,28 +90,51 @@ export default function LoginForm({ onLoginSuccess, onOpenForgotPassword }) {
 
     setIsLoading(true);
 
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const user = isSignUp
+        ? await registerWithEmail({
+            name: fullName.trim(),
+            email: cleanEmail,
+            password,
+            rememberMe
+          })
+        : await loginWithEmail({
+            email: cleanEmail,
+            password,
+            rememberMe
+          });
 
-      // Authenticate and save user & rememberMe details in localStorage
-      const user = authenticateWithEmail({
-        email: cleanEmail,
-        password,
-        rememberMe,
-        name: fullName.trim()
-      });
+      showToast(
+        isSignUp
+          ? `Welcome to Medix, ${user.name}! Your account has been created.`
+          : `Welcome back, ${user.name}!`,
+        'success'
+      );
 
       if (onLoginSuccess) {
         onLoginSuccess(user);
       }
-    }, 800);
+    } catch (err) {
+      setErrorMessage(err.message || 'Authentication failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Google OAuth Success Handler
-  const handleGoogleSuccess = (googleData) => {
-    const user = authenticateWithGoogle(googleData);
-    if (onLoginSuccess) {
-      onLoginSuccess(user);
+  const handleGoogleSuccess = async (googleData) => {
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const user = await loginWithGoogle(googleData);
+      showToast(`Signed in as ${user.name}`, 'success');
+      if (onLoginSuccess) {
+        onLoginSuccess(user);
+      }
+    } catch (err) {
+      setErrorMessage(err.message || 'Google sign-in failed.');
+    } finally {
+      setIsLoading(false);
     }
   };
 

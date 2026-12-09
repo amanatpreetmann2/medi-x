@@ -1,0 +1,20 @@
+{
+  "name": "medix-server",
+  "version": "1.0.0",
+  "description": "Medix Healthcare Management Portal - Express & MongoDB Atlas Backend",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.15.0",
+    "nodemailer": "^7.0.3"
+  }
+}

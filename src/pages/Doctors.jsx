@@ -1,16 +1,21 @@
 import React, { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import DoctorProfileModal from "../components/DoctorProfileModal";
+import { DOCTORS } from "../data/doctors";
 
 import {
   Calendar,
   HeartPulse,
   Star,
   Stethoscope,
-  Video
+  Video,
+  X
 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 
 function Doctors({ onOpenBookAppointment, showToast }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get("q") || "";
   const [selectedSpecialty, setSelectedSpecialty] = useState("All Specialties");
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -18,72 +23,24 @@ function Doctors({ onOpenBookAppointment, showToast }) {
   const specialties = [
     "All Specialties",
     "Cardiology",
-    "Neurology",
-    "Pediatrics",
-    "Orthopedics"
+    "Neurology"
   ];
 
-  const doctors = [
-    {
-      name: "Dr. Sarah Jenkins",
-      specialty: "Cardiology",
-      rating: "4.9",
-      initials: "SJ",
-      description:
-        "Specializing in preventive cardiology and heart failure management with personalized care.",
-      next: "Today",
-      location: "Main Campus",
-      experience: "14+ Years Experience",
-      education: "MD, Johns Hopkins University • Fellowship at Mayo Clinic",
-      languages: "English, Spanish"
-    },
+  const doctors = DOCTORS;
 
-    {
-      name: "Dr. Michael Chen",
-      specialty: "Neurology",
-      rating: "4.8",
-      initials: "MC",
-      description:
-        "Expert in movement disorders and neurodegenerative diseases with patient-centered care.",
-      next: "Thu",
-      location: "Telehealth",
-      experience: "11+ Years Experience",
-      education: "MD, Stanford School of Medicine • Neurology Residency UCSF",
-      languages: "English, Mandarin"
-    },
-
-    {
-      name: "Dr. Emily Rodriguez",
-      specialty: "Pediatrics",
-      rating: "5.0",
-      initials: "ER",
-      description:
-        "Dedicated to compassionate care for children from newborns to adolescents.",
-      next: "Tomorrow",
-      location: "Westside Clinic",
-      experience: "9+ Years Experience",
-      education: "MD, Columbia University • Pediatric Residency at Boston Children's",
-      languages: "English, Spanish"
-    },
-
-    {
-      name: "Dr. Robert Hayes",
-      specialty: "Orthopedics",
-      rating: "4.7",
-      initials: "RH",
-      description:
-        "Focuses on sports injuries, joint replacement and minimally invasive procedures.",
-      next: "Mon",
-      location: "Main Campus",
-      experience: "16+ Years Experience",
-      education: "MD, Harvard Medical School • Orthopedic Fellowship HSS New York",
-      languages: "English"
-    }
-  ];
-
-  const filteredDoctors = selectedSpecialty === "All Specialties"
-    ? doctors
-    : doctors.filter(doc => doc.specialty.toLowerCase() === selectedSpecialty.toLowerCase());
+  const filteredDoctors = doctors.filter((doc) => {
+    const matchesSpecialty =
+      selectedSpecialty === "All Specialties" ||
+      doc.specialty.toLowerCase() === selectedSpecialty.toLowerCase();
+    const q = urlQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      doc.name.toLowerCase().includes(q) ||
+      doc.specialty.toLowerCase().includes(q) ||
+      doc.location.toLowerCase().includes(q) ||
+      doc.description.toLowerCase().includes(q);
+    return matchesSpecialty && matchesQuery;
+  });
 
   const handleOpenProfile = (doc) => {
     setSelectedDoctor(doc);
@@ -117,6 +74,17 @@ function Doctors({ onOpenBookAppointment, showToast }) {
             {spec}
           </button>
         ))}
+        {urlQuery && (
+          <button
+            type="button"
+            className="search-filter-chip"
+            onClick={() => setSearchParams({})}
+            title="Clear doctor search filter"
+          >
+            <span>Filtered: &ldquo;{urlQuery}&rdquo;</span>
+            <X size={14} />
+          </button>
+        )}
       </div>
 
 

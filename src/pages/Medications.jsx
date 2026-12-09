@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Plus,
   Check,
@@ -15,26 +16,24 @@ import {
   X,
   Pill,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Loader2
 } from "lucide-react";
-import {
-  getPatientById
-} from "../utils/hospitalStore";
 import PageHeader from "../components/PageHeader";
 import { useSelector, useDispatch } from "react-redux";
 import {
   selectAllMedications,
+  selectMedicationsStatus,
+  selectMedicationsError,
+  selectDailyDoseCount,
+  selectMedicationAddError,
+  clearAddError,
   toggleDose as toggleDoseAction,
   addMedicationItem,
-  loadPatientMedications
+  fetchMedications
 } from "../store/slices/medicationsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import {
-  selectDailyDoseCount,
-  selectMedicationAddError,
-  clearAddError
-} from '../store/slices/medicationsSlice';
 
 export default function Medications({ user: propUser, showToast: propShowToast }) {
   const { user: authUser } = useAuth();
@@ -44,10 +43,22 @@ export default function Medications({ user: propUser, showToast: propShowToast }
 
   const dispatch = useDispatch();
   const medList = useSelector(selectAllMedications);
+  const medsStatus = useSelector(selectMedicationsStatus);
+  const medsError = useSelector(selectMedicationsError);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = (searchParams.get("q") || "").trim();
+
+  const filteredMedList = urlQuery
+    ? medList.filter((m) =>
+        `${m.name || ""} ${m.dosage || ""} ${m.purpose || ""} ${m.doctor || ""} ${m.period || ""} ${m.rxNumber || ""}`
+          .toLowerCase()
+          .includes(urlQuery.toLowerCase())
+      )
+    : medList;
 
   // Active patient data based on logged in user
-  const patientId = user?.patientId || user?.id || 'MX-1001';
-  const patient = getPatientById(patientId);
+  const patient = user;
+  const patientKey = user?._id || user?.patientId || user?.id;
 
   // Date navigation state
   const [selectedDateOffset, setSelectedDateOffset] = useState(0); 
@@ -62,19 +73,22 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const [newMedPeriod, setNewMedPeriod] = useState("Morning");
   const [newMedTime, setNewMedTime] = useState("8:00 AM");
   const [newMedInstructions, setNewMedInstructions] = useState("");
-  const [newMedDoctor, setNewMedDoctor] = useState("Dr. Sarah Jenkins");
+  const [newMedDoctor, setNewMedDoctor] = useState("Dr. Manav Sharma");
   const [formError, setFormError] = useState("");
 
 
 
   
-const doseCount = useSelector(selectDailyDoseCount);
-const addError = useSelector(selectMedicationAddError);
+  const doseCount = useSelector(selectDailyDoseCount);
+  const addError = useSelector(selectMedicationAddError);
+
   // Update Redux medList whenever patient changes
   useEffect(() => {
-  dispatch(loadPatientMedications(patientId));
-  setSelectedPeriod("Morning");
-}, [patientId, dispatch]);
+    if (patientKey && medsStatus === "idle") {
+      dispatch(fetchMedications());
+    }
+    setSelectedPeriod("Morning");
+  }, [patientKey, medsStatus, dispatch]);
   // Compute display date
   const displayDate = new Date();
   displayDate.setDate(displayDate.getDate() + selectedDateOffset);
@@ -87,20 +101,23 @@ const addError = useSelector(selectMedicationAddError);
 
   const isToday = selectedDateOffset === 0;
 
-  // Toggle dose taken via Redux Dispatch
-  const handleToggleDose = (med) => {
-    dispatch(toggleDoseAction({ patientId, medId: med.id }));
-    const nextState = !med.taken;
-    const msg = nextState
-      ? `✓ Dose confirmed: ${med.name} marked as TAKEN`
-      : `Dose updated: ${med.name} marked as PENDING`;
-    setToastMessage(msg);
-    if (showToast) showToast(msg, 'success');
-    setTimeout(() => setToastMessage(""), 3500);
+  // Toggle dose taken via Redux Thunk -> MongoDB
+  const handleToggleDose = async (med) => {
+    try {
+      const updated = await dispatch(toggleDoseAction(med.id || med._id)).unwrap();
+      const msg = updated.taken
+        ? `✓ Dose confirmed: ${updated.name} marked as TAKEN`
+        : `Dose updated: ${updated.name} marked as PENDING`;
+      setToastMessage(msg);
+      if (showToast) showToast(msg, 'success');
+      setTimeout(() => setToastMessage(""), 3500);
+    } catch (err) {
+      if (showToast) showToast(err || "Failed to update dose status", "error");
+    }
   };
 
-  // Add Medication via Redux Dispatch with Form Validation
-  const handleAddMedicationSubmit = (e) => {
+  // Add Medication via Redux Thunk -> MongoDB with Form Validation
+  const handleAddMedicationSubmit = async (e) => {
     e.preventDefault();
     if (!newMedName.trim()) {
       setFormError("Medication name is required");
@@ -125,27 +142,23 @@ const addError = useSelector(selectMedicationAddError);
       refillsRemaining: 3,
       purpose: 'Therapeutic Prescription'
     };
-dispatch(addMedicationItem({ patientId, medicationData: newMed }));
-setSelectedPeriod(newMedPeriod);
-
-setIsAddModalOpen(false);
-
-// Reset form fields
-setNewMedName("");
-setNewMedDose("");
-setNewMedInstructions("");
-setNewMedPeriod("Morning");
-setNewMedTime("8:00 AM");
-setNewMedDoctor("Dr. Sarah Jenkins");
-
-    setIsAddModalOpen(false);
-    setNewMedName("");
-    setNewMedDose("");
-    setNewMedInstructions("");
-    const msg = `✓ New prescription ${newMed.name} added to schedule`;
-    setToastMessage(msg);
-    if (showToast) showToast(msg, 'success');
-    setTimeout(() => setToastMessage(""), 4000);
+    try {
+      await dispatch(addMedicationItem({ medicationData: newMed })).unwrap();
+      setSelectedPeriod(newMedPeriod);
+      setIsAddModalOpen(false);
+      setNewMedName("");
+      setNewMedDose("");
+      setNewMedInstructions("");
+      setNewMedPeriod("Morning");
+      setNewMedTime("8:00 AM");
+      setNewMedDoctor("Dr. Manav Sharma");
+      const msg = `✓ New prescription ${newMed.name} saved to MongoDB`;
+      setToastMessage(msg);
+      if (showToast) showToast(msg, 'success');
+      setTimeout(() => setToastMessage(""), 4000);
+    } catch (err) {
+      setFormError(err || "Failed to save prescription");
+    }
   };
 
   // Medication Counts & Progress
@@ -231,7 +244,11 @@ setNewMedDoctor("Dr. Sarah Jenkins");
         actions={
           <button
             className="add-medication-btn"
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => {
+              dispatch(clearAddError());
+              setFormError("");
+              setIsAddModalOpen(true);
+            }}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -252,6 +269,20 @@ setNewMedDoctor("Dr. Sarah Jenkins");
           </button>
         }
       />
+
+      {medsStatus === "loading" && medList.length === 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", marginTop: "16px", borderRadius: "10px", background: "#EFF6FF", border: "1px solid #BFDBFE", color: "#1E40AF", fontSize: "13px", fontWeight: 600 }}>
+          <Loader2 size={16} className="spin" />
+          <span>Loading your medications from MongoDB...</span>
+        </div>
+      )}
+
+      {medsError && (
+        <div className="error-banner" style={{ marginTop: "16px" }} role="alert">
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{medsError}</span>
+        </div>
+      )}
 
       {/* SUMMARY DASHBOARD: PROGRESS & NEXT DOSE */}
       <div
@@ -453,6 +484,17 @@ setNewMedDoctor("Dr. Sarah Jenkins");
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.95rem", fontWeight: 700, color: "var(--text, #0F172A)" }}>
+          {urlQuery && (
+            <button
+              type="button"
+              className="search-filter-chip"
+              onClick={() => setSearchParams({})}
+              title="Clear medication search filter"
+            >
+              <span>Filtered: &ldquo;{urlQuery}&rdquo;</span>
+              <X size={14} />
+            </button>
+          )}
           <Calendar size={18} color="var(--blue, #0B4F8A)" />
           <span>{dateFormatted}</span>
           {isToday && (
@@ -509,15 +551,14 @@ setNewMedDoctor("Dr. Sarah Jenkins");
 </div>
 
       {/* 4 SCHEDULE SECTIONS: MORNING, AFTERNOON, EVENING, NIGHT */}
-
       <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
         {periodConfigs
-  .filter(cfg => cfg.period === selectedPeriod)
-  .map(cfg => {
-    const medsInSlot = medList.filter(
-      m => (m.period || "").toLowerCase() ===
-        cfg.period.toLowerCase()
-    );
+          .filter(cfg => (urlQuery ? true : cfg.period === selectedPeriod))
+          .map(cfg => {
+            const medsInSlot = filteredMedList.filter(
+              m => (m.period || "").toLowerCase() === cfg.period.toLowerCase()
+            );
+            if (urlQuery && medsInSlot.length === 0) return null;
   
           return (
             <section
@@ -953,7 +994,7 @@ setNewMedDoctor("Dr. Sarah Jenkins");
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Dr. Sarah Jenkins"
+                    placeholder="e.g. Dr. Manav Sharma"
                     value={newMedDoctor}
                     onChange={(e) => setNewMedDoctor(e.target.value)}
                     style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", fontSize: "13px", boxSizing: "border-box", background: "var(--color-card-bg, #FFFFFF)", color: "var(--text, #0F172A)" }}

@@ -1,313 +1,338 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { useSelector, useDispatch } from "react-redux";
 import ReportDetailsModal from "../components/ReportDetailsModal";
+import {
+  selectAllReports,
+  selectAllVitals,
+  selectReportsStatus,
+  selectReportsError,
+  setSearchQuery,
+  fetchHealthRecords
+} from "../store/slices/reportsSlice";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 import {
   Activity,
+  AlertCircle,
   Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
+  Droplets,
   Filter,
+  HeartPulse,
+  Info,
+  Loader2,
   Search,
-  FileText
+  FileText,
+  X
 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 
-function Reports({ showToast }) {
+function Reports({ showToast: propShowToast }) {
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const { showToast: contextShowToast } = useToast();
+  const showToast = propShowToast || contextShowToast;
 
-  const [category, setCategory] =
-    useState("All Categories");
+  const reports = useSelector(selectAllReports);
+  const vitals = useSelector(selectAllVitals);
+  const reportsStatus = useSelector(selectReportsStatus);
+  const reportsError = useSelector(selectReportsError);
+  const searchQuery = useSelector((state) => state.reports.searchQuery);
+  const userKey = user?._id || user?.patientId || user?.id;
 
-  // Current page
-  const [currentPage, setCurrentPage] =
-    useState(1);
+  const [category, setCategory] = useState("All Categories");
+  const [dateRange, setDateRange] = useState("All Time");
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Selected report for details modal
   const [selectedReport, setSelectedReport] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-
-  // All demo reports
-  const reports = [
-
-    // PAGE 1
-    {
-      category: "Blood Work",
-      title: "Comprehensive Metabolic Panel",
-      date: "Oct 12, 2023",
-      doctor: "Dr. Emily Smith",
-      initials: "ES",
-      status: "NORMAL",
-      type: "normal-report"
-    },
-
-    {
-      category: "Imaging",
-      title: "Chest X-Ray (PA & LAT)",
-      date: "Sep 28, 2023",
-      doctor: "Dr. Michael Jones",
-      initials: "MJ",
-      status: "NEEDS REVIEW",
-      type: "review-report"
-    },
-
-    {
-      category: "Blood Work",
-      title: "Lipid Panel",
-      date: "Oct 25, 2023",
-      doctor: "Dr. Emily Smith",
-      initials: "ES",
-      status: "PENDING",
-      type: "pending-report"
-    },
-
-
-    // PAGE 2
-    {
-      category: "Blood Work",
-      title: "Complete Blood Count",
-      date: "Aug 18, 2023",
-      doctor: "Dr. Sarah Jenkins",
-      initials: "SJ",
-      status: "NORMAL",
-      type: "normal-report"
-    },
-
-    {
-      category: "Imaging",
-      title: "Abdominal Ultrasound",
-      date: "Jul 30, 2023",
-      doctor: "Dr. Michael Jones",
-      initials: "MJ",
-      status: "NORMAL",
-      type: "normal-report"
-    },
-
-    {
-      category: "Blood Work",
-      title: "Thyroid Function Test",
-      date: "Jul 15, 2023",
-      doctor: "Dr. Emily Smith",
-      initials: "ES",
-      status: "NEEDS REVIEW",
-      type: "review-report"
-    },
-
-
-    // PAGE 3
-    {
-      category: "Imaging",
-      title: "MRI Brain Scan",
-      date: "Jun 22, 2023",
-      doctor: "Dr. Michael Jones",
-      initials: "MJ",
-      status: "NORMAL",
-      type: "normal-report"
-    },
-
-    {
-      category: "Blood Work",
-      title: "Kidney Function Test",
-      date: "May 14, 2023",
-      doctor: "Dr. Sarah Jenkins",
-      initials: "SJ",
-      status: "NORMAL",
-      type: "normal-report"
-    },
-
-    {
-      category: "Imaging",
-      title: "Chest CT Scan",
-      date: "Apr 08, 2023",
-      doctor: "Dr. Michael Jones",
-      initials: "MJ",
-      status: "PENDING",
-      type: "pending-report"
+  useEffect(() => {
+    if (userKey && reportsStatus === "idle") {
+      dispatch(fetchHealthRecords());
     }
-  ];
+  }, [userKey, reportsStatus, dispatch]);
 
+  const latestVitals = useMemo(() => {
+    const getLatest = (metricType) => {
+      const list = vitals.filter((v) => v.metricType === metricType);
+      return list.length ? list[list.length - 1] : null;
+    };
+    const bp = getLatest("bp");
+    const heart = getLatest("heart");
+    const glucose = getLatest("glucose");
+    return {
+      bp: {
+        value: bp?.displayValue || user?.vitals?.bp || "120/80 mmHg",
+        status: bp?.status || user?.vitals?.bpStatus || "Normal",
+        isDemo: bp ? bp.isDemoData !== false : user?.vitals?.isDemoData !== false
+      },
+      heart: {
+        value: heart?.displayValue || user?.vitals?.pulse || "72 bpm",
+        status: heart?.status || "Optimal Range",
+        isDemo: heart ? heart.isDemoData !== false : user?.vitals?.isDemoData !== false
+      },
+      glucose: {
+        value: glucose?.displayValue || user?.vitals?.glucose || "95 mg/dL",
+        status: glucose?.status || "Normal Fasting",
+        isDemo: glucose ? glucose.isDemoData !== false : user?.vitals?.isDemoData !== false
+      }
+    };
+  }, [vitals, user]);
 
-  // Filter by category
-  const filteredReports =
-    category === "All Categories"
-      ? reports
-      : reports.filter(
-          (report) =>
-            report.category === category
-        );
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(reports.map((r) => r.category).filter(Boolean)));
+    return ["All Categories", ...unique];
+  }, [reports]);
 
+  const activeCategory = categories.includes(category) ? category : "All Categories";
 
-  // Number of reports shown on one page
+  const filteredReports = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const now = new Date();
+
+    return reports.filter((report) => {
+      const matchesCategory =
+        activeCategory === "All Categories" || report.category === activeCategory;
+
+      const haystack = `${report.title || ""} ${report.category || ""} ${report.doctor || ""} ${report.status || ""} ${report.date || ""} ${report.summary || ""}`.toLowerCase();
+      const matchesSearch = !q || haystack.includes(q);
+
+      let matchesDate = true;
+      if (dateRange !== "All Time" && report.date) {
+        const parsed = Date.parse(report.date);
+        if (!Number.isNaN(parsed)) {
+          const daysDiff = (now.getTime() - parsed) / (1000 * 60 * 60 * 24);
+          if (dateRange === "Last 6 Months") {
+            matchesDate = daysDiff <= 183;
+          } else if (dateRange === "Last Year") {
+            matchesDate = daysDiff <= 365;
+          }
+        }
+      }
+
+      return matchesCategory && matchesSearch && matchesDate;
+    });
+  }, [reports, activeCategory, searchQuery, dateRange]);
+
+  // Pagination
   const reportsPerPage = 3;
+  const totalPages = Math.max(1, Math.ceil(filteredReports.length / reportsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * reportsPerPage;
+  const currentReports = filteredReports.slice(startIndex, startIndex + reportsPerPage);
 
-
-  // Calculate starting and ending index
-  const startIndex =
-    (currentPage - 1) * reportsPerPage;
-
-  const endIndex =
-    startIndex + reportsPerPage;
-
-
-  // Reports for current page
-  const currentReports =
-    filteredReports.slice(
-      startIndex,
-      endIndex
-    );
-
-
-  // Total number of pages
-  const totalPages =
-    Math.ceil(
-      filteredReports.length /
-      reportsPerPage
-    );
-
-
-  // Change page
   const changePage = (page) => {
-
-    if (
-      page >= 1 &&
-      page <= totalPages
-    ) {
+    if (page >= 1 && page <= totalPages) {
       setCurrentPage(page);
     }
-
   };
 
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    activeCategory !== "All Categories" ||
+    dateRange !== "All Time";
+
+  const handleClearFilters = () => {
+    dispatch(setSearchQuery(""));
+    setCategory("All Categories");
+    setDateRange("All Time");
+    setCurrentPage(1);
+  };
 
   return (
-
     <main className="content">
-
       <PageHeader
         badge="Laboratory & Diagnostic Records"
         badgeIcon={FileText}
         title="My Health Records"
-        subtitle="Access your laboratory results, diagnostic reports and medical records securely."
+        subtitle="Access your laboratory results, diagnostic reports and vital sign records securely."
       />
 
-
-      {/* FILTER SECTION */}
-
-      <div className="report-filter">
-
-        <div>
-
-          <label>
-            Search Reports
-          </label>
-
-          <div className="report-input">
-
-            <Search size={17} />
-
-            <input
-              placeholder="e.g. Blood work, X-Ray..."
-            />
-
-          </div>
-
+      {reportsStatus === "loading" && reports.length === 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", marginBottom: "16px", borderRadius: "10px", background: "#EFF6FF", border: "1px solid #BFDBFE", color: "#1E40AF", fontSize: "13px", fontWeight: 600 }}>
+          <Loader2 size={16} className="spin" />
+          <span>Loading health records from MongoDB...</span>
         </div>
+      )}
 
+      {reportsError && (
+        <div className="error-banner" style={{ marginBottom: "16px" }} role="alert">
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{reportsError}</span>
+        </div>
+      )}
 
-        <div>
-
-          <label>
-            Category
-          </label>
-
-          <div className="report-select">
-
-            <select
-              value={category}
-              onChange={(e) => {
-
-                setCategory(e.target.value);
-
-                // Go back to page 1
-                // when category changes
-                setCurrentPage(1);
-
+      {/* VITALS SUMMARY CARDS (Blood Pressure, Heart Rate, Glucose) */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px", marginBottom: "22px" }}>
+        {[
+          { key: "bp", label: "Blood Pressure", icon: Activity, color: "#087b82", bg: "#e6f5f4", data: latestVitals.bp },
+          { key: "heart", label: "Heart Rate", icon: HeartPulse, color: "#07539a", bg: "#eaf2fc", data: latestVitals.heart },
+          { key: "glucose", label: "Blood Glucose", icon: Droplets, color: "#2864a6", bg: "#f0f7ff", data: latestVitals.glucose }
+        ].map((item) => {
+          const IconComp = item.icon;
+          return (
+            <div
+              key={item.key}
+              style={{
+                background: "var(--color-card-bg, #FFFFFF)",
+                border: "1px solid var(--border, #E2E8F0)",
+                borderRadius: "14px",
+                padding: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "6px"
               }}
             >
-
-              <option>
-                All Categories
-              </option>
-
-              <option>
-                Blood Work
-              </option>
-
-              <option>
-                Imaging
-              </option>
-
-            </select>
-
-            <ChevronDown size={16} />
-
-          </div>
-
-        </div>
-
-
-        <div>
-
-          <label>
-            Date Range
-          </label>
-
-          <div className="report-select">
-
-            <select>
-
-              <option>
-                Last 6 Months
-              </option>
-
-              <option>
-                Last Year
-              </option>
-
-              <option>
-                All Time
-              </option>
-
-            </select>
-
-            <ChevronDown size={16} />
-
-          </div>
-
-        </div>
-
-
-        <button className="filter-btn">
-
-          <Filter size={16} />
-
-          Filter
-
-        </button>
-
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", fontWeight: 700, color: item.color }}>
+                  <span style={{ padding: "5px", borderRadius: "8px", background: item.bg, display: "inline-flex" }}>
+                    <IconComp size={15} />
+                  </span>
+                  {item.label}
+                </span>
+                {item.data.isDemo && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: "10px", fontWeight: 700, padding: "2px 7px", borderRadius: "999px", background: "#FEF3C7", color: "#92400E" }}>
+                    <Info size={10} /> Demo Data
+                  </span>
+                )}
+              </div>
+              <strong style={{ fontSize: "20px", fontWeight: 800, color: "var(--text, #0F172A)" }}>
+                {item.data.value}
+              </strong>
+              <small style={{ fontSize: "11.5px", color: "var(--muted, #64748B)" }}>
+                Status: {item.data.status}
+              </small>
+            </div>
+          );
+        })}
       </div>
 
+      {/* FILTER SECTION */}
+      <div className="report-filter">
+        <div>
+          <label htmlFor="reports-search-input">
+            Search Reports
+          </label>
+          <div className="report-input">
+            <Search size={17} />
+            <input
+              id="reports-search-input"
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                dispatch(setSearchQuery(e.target.value));
+                setCurrentPage(1);
+              }}
+              placeholder="e.g. Blood work, Chest, Lipid, Dr. Sharma..."
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="report-input-clear"
+                onClick={() => {
+                  dispatch(setSearchQuery(""));
+                  setCurrentPage(1);
+                }}
+                aria-label="Clear report search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="reports-category-select">
+            Category
+          </label>
+          <div className="report-select">
+            <select
+              id="reports-category-select"
+              value={activeCategory}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="reports-date-select">
+            Date Range
+          </label>
+          <div className="report-select">
+            <select
+              id="reports-date-select"
+              value={dateRange}
+              onChange={(e) => {
+                setDateRange(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="All Time">All Time</option>
+              <option value="Last 6 Months">Last 6 Months</option>
+              <option value="Last Year">Last Year</option>
+            </select>
+            <ChevronDown size={16} />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="filter-btn"
+          onClick={() => {
+            if (hasActiveFilters) {
+              handleClearFilters();
+            } else {
+              setCurrentPage(1);
+            }
+          }}
+          title={hasActiveFilters ? "Reset search and filters" : "Apply filters"}
+        >
+          {hasActiveFilters ? <X size={16} /> : <Filter size={16} />}
+          {hasActiveFilters ? "Reset" : "Filter"}
+        </button>
+      </div>
 
       {/* REPORT CARDS */}
-
-      <div className="reports">
-
-        {currentReports.map(
-          (report) => (
-
+      {currentReports.length === 0 ? (
+        <div className="reports-empty-state">
+          <FileText size={32} style={{ opacity: 0.45, marginBottom: "8px" }} />
+          <h3>No matching health records</h3>
+          <p>
+            No laboratory or diagnostic reports match your current search
+            {searchQuery ? ` "${searchQuery}"` : ""}.
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="reports-clear-btn"
+              onClick={handleClearFilters}
+            >
+              Clear Search & Filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="reports">
+          {currentReports.map((report) => (
             <div
-              className={`report-card ${report.type}`}
-              key={report.title}
+              className={`report-card ${report.type || "normal-report"}`}
+              key={report.id || report.title}
             >
 
               <div className="report-top">
@@ -407,94 +432,43 @@ function Reports({ showToast }) {
               </div>
 
             </div>
-
-          )
-        )}
-
-      </div>
-
+          ))}
+        </div>
+      )}
 
       {/* PAGINATION */}
+      {filteredReports.length > 0 && (
+        <div className="pagination">
+          <button
+            type="button"
+            onClick={() => changePage(safePage - 1)}
+            disabled={safePage === 1}
+            aria-label="Previous page"
+          >
+            <ChevronLeft size={16} />
+          </button>
 
-      <div className="pagination">
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+            <button
+              type="button"
+              key={pageNum}
+              className={safePage === pageNum ? "current-page" : ""}
+              onClick={() => changePage(pageNum)}
+            >
+              {pageNum}
+            </button>
+          ))}
 
-        {/* PREVIOUS */}
-
-        <button
-          onClick={() =>
-            changePage(currentPage - 1)
-          }
-          disabled={currentPage === 1}
-        >
-          <ChevronLeft size={16} />
-        </button>
-
-
-        {/* PAGE 1 */}
-
-        <button
-          className={
-            currentPage === 1
-              ? "current-page"
-              : ""
-          }
-          onClick={() =>
-            changePage(1)
-          }
-        >
-          1
-        </button>
-
-
-        {/* PAGE 2 */}
-
-        <button
-          className={
-            currentPage === 2
-              ? "current-page"
-              : ""
-          }
-          onClick={() =>
-            changePage(2)
-          }
-        >
-          2
-        </button>
-
-
-        {/* PAGE 3 */}
-
-        <button
-          className={
-            currentPage === 3
-              ? "current-page"
-              : ""
-          }
-          onClick={() =>
-            changePage(3)
-          }
-        >
-          3
-        </button>
-
-
-        <span>...</span>
-
-
-        {/* NEXT */}
-
-        <button
-          onClick={() =>
-            changePage(currentPage + 1)
-          }
-          disabled={
-            currentPage === totalPages
-          }
-        >
-          <ChevronRight size={16} />
-        </button>
-
-      </div>
+          <button
+            type="button"
+            onClick={() => changePage(safePage + 1)}
+            disabled={safePage === totalPages}
+            aria-label="Next page"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Interactive Report Details Modal */}
       <ReportDetailsModal

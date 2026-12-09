@@ -1,18 +1,85 @@
-import { createSlice } from '@reduxjs/toolkit';
-import {
-  getPatientById,
-  getActivePatientId,
-  bookAppointment as bookInStore,
-  rescheduleAppointment as rescheduleInStore,
-  cancelAppointment as cancelInStore
-} from '../../utils/hospitalStore';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { apiRequest } from '../../utils/api';
 
-const activePatientId = getActivePatientId();
-const initialPatient = getPatientById(activePatientId);
+export const fetchAppointments = createAsyncThunk(
+  'appointments/fetchAll',
+  async (_, { rejectWithValue }) => {
+    try {
+      const data = await apiRequest('/api/appointments');
+      return data.appointments || [];
+    } catch (err) {
+      return rejectWithValue(err.message || 'Failed to load appointments');
+    }
+  }
+);
+
+export const addAppointment = createAsyncThunk(
+  'appointments/create',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const appointmentData = payload?.appointmentData || payload;
+      const data = await apiRequest('/api/appointments', {
+        method: 'POST',
+        body: JSON.stringify(appointmentData)
+      });
+      return data.appointment;
+    } catch (err) {
+      return rejectWithValue(err.message || 'Failed to book appointment');
+    }
+  }
+);
+
+export const rescheduleAppointment = createAsyncThunk(
+  'appointments/reschedule',
+  async ({ appointmentId, newDate, newTime }, { rejectWithValue }) => {
+    try {
+      const data = await apiRequest(`/api/appointments/${appointmentId}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          date: newDate,
+          time: newTime,
+          status: 'Upcoming'
+        })
+      });
+      return data.appointment;
+    } catch (err) {
+      return rejectWithValue(err.message || 'Failed to reschedule appointment');
+    }
+  }
+);
+
+export const cancelAppointment = createAsyncThunk(
+  'appointments/cancel',
+  async ({ appointmentId }, { rejectWithValue }) => {
+    try {
+      const data = await apiRequest(`/api/appointments/${appointmentId}/cancel`, {
+        method: 'PUT'
+      });
+      return data.appointment;
+    } catch (err) {
+      return rejectWithValue(err.message || 'Failed to cancel appointment');
+    }
+  }
+);
+
+export const deleteAppointment = createAsyncThunk(
+  'appointments/delete',
+  async (appointmentId, { rejectWithValue }) => {
+    try {
+      await apiRequest(`/api/appointments/${appointmentId}`, { method: 'DELETE' });
+      return appointmentId;
+    } catch (err) {
+      return rejectWithValue(err.message || 'Failed to delete appointment');
+    }
+  }
+);
+
+// Backward-compatible alias
+export const loadPatientAppointments = fetchAppointments;
 
 const initialState = {
-  items: initialPatient?.appointments || [],
-  filter: 'All', // 'All' | 'Upcoming' | 'Past' | 'Cancelled'
+  items: [],
+  filter: 'All',
   status: 'idle',
   error: null
 };
@@ -21,73 +88,56 @@ export const appointmentsSlice = createSlice({
   name: 'appointments',
   initialState,
   reducers: {
-    setAppointments: (state, action) => {
-      state.items = action.payload;
-    },
-    loadPatientAppointments: (state, action) => {
-      const patientId = action.payload || getActivePatientId();
-      const patient = getPatientById(patientId);
-      state.items = patient?.appointments || [];
-    },
-    addAppointment: (state, action) => {
-      const { patientId, appointmentData } = action.payload;
-      const targetPatientId = patientId || getActivePatientId();
-      // Persist to underlying hospital store if patientId provided
-      if (targetPatientId) {
-        const persisted = bookInStore(targetPatientId, appointmentData);
-        if (persisted) {
-          state.items.unshift(persisted);
-          return;
-        }
-      }
-      const newAppt = {
-        id: `appt_${Date.now()}`,
-        status: 'Upcoming',
-        ...appointmentData
-      };
-      state.items.unshift(newAppt);
-    },
-    rescheduleAppointment: (state, action) => {
-      const { patientId, appointmentId, newDate, newTime } = action.payload;
-      const targetPatientId = patientId || getActivePatientId();
-      if (targetPatientId) {
-        rescheduleInStore(targetPatientId, appointmentId, newDate, newTime);
-      }
-      const existing = state.items.find((a) => a.id === appointmentId);
-      if (existing) {
-        existing.date = newDate;
-        existing.time = newTime;
-        existing.status = 'Upcoming';
-      }
-    },
-    cancelAppointment: (state, action) => {
-      const { patientId, appointmentId } = action.payload;
-      const targetPatientId = patientId || getActivePatientId();
-      if (targetPatientId) {
-        cancelInStore(targetPatientId, appointmentId);
-      }
-      const existing = state.items.find((a) => a.id === appointmentId);
-      if (existing) {
-        existing.status = 'Cancelled';
-      }
-    },
     setAppointmentFilter: (state, action) => {
       state.filter = action.payload;
+    },
+    clearAppointments: (state) => {
+      state.items = [];
+      state.status = 'idle';
+      state.error = null;
     }
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchAppointments.pending, (state) => {
+        state.status = 'loading';
+        state.error = null;
+      })
+      .addCase(fetchAppointments.fulfilled, (state, action) => {
+        state.status = 'succeeded';
+        state.items = action.payload;
+      })
+      .addCase(fetchAppointments.rejected, (state, action) => {
+        state.status = 'failed';
+        state.error = action.payload;
+      })
+      .addCase(addAppointment.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.items.unshift(action.payload);
+        }
+      })
+      .addCase(rescheduleAppointment.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.items.findIndex((a) => a.id === action.payload.id || a._id === action.payload._id);
+        if (idx >= 0) state.items[idx] = action.payload;
+      })
+      .addCase(cancelAppointment.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.items.findIndex((a) => a.id === action.payload.id || a._id === action.payload._id);
+        if (idx >= 0) state.items[idx] = action.payload;
+      })
+      .addCase(deleteAppointment.fulfilled, (state, action) => {
+        state.items = state.items.filter((a) => a.id !== action.payload && a._id !== action.payload);
+      });
   }
 });
 
-export const {
-  setAppointments,
-  loadPatientAppointments,
-  addAppointment,
-  rescheduleAppointment,
-  cancelAppointment,
-  setAppointmentFilter
-} = appointmentsSlice.actions;
+export const { setAppointmentFilter, clearAppointments } = appointmentsSlice.actions;
 
 // Selectors
 export const selectAllAppointments = (state) => state.appointments.items;
+export const selectAppointmentsStatus = (state) => state.appointments.status;
+export const selectAppointmentsError = (state) => state.appointments.error;
 export const selectAppointmentFilter = (state) => state.appointments.filter;
 
 export const selectUpcomingAppointments = (state) =>

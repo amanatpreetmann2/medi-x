@@ -482,12 +482,13 @@ body.dark-theme .medix-brand-title .medix-brand-x,
 }
 
 .top-search {
+  position: relative;
   width: 360px;
-  height: 58px;
+  height: 48px;
 
   border: 1px solid #ccd3df;
 
-  border-radius: 20px;
+  border-radius: 16px;
 
   display: flex;
   align-items: center;
@@ -495,6 +496,14 @@ body.dark-theme .medix-brand-title .medix-brand-x,
   padding: 0 13px;
 
   color: #68717f;
+  background: #f8fafc;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.top-search:focus-within {
+  border-color: #0b4f8a;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(11, 79, 138, 0.1);
 }
 
 .top-search input {
@@ -507,7 +516,8 @@ body.dark-theme .medix-brand-title .medix-brand-x,
 
   margin-left: 8px;
 
-  font-size: 11px;
+  font-size: 13px;
+  color: #0f172a;
 }
 
 .topbar-right {
@@ -5580,10 +5590,24 @@ body.dark-theme .footer a:hover {
   background-color: #FEF2F2;
   border: 1px solid #FCA5A5;
   border-radius: var(--radius-md);
-  color: #DC2626;
+  color: #B91C1C;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   margin-bottom: 1.5rem;
+}
+
+.error-banner span {
+  color: inherit;
+}
+
+body.dark-theme .error-banner {
+  background-color: rgba(153, 27, 27, 0.35);
+  border-color: #EF4444;
+  color: #FECACA;
+}
+
+body.dark-theme .error-banner span {
+  color: #FECACA !important;
 }
 
 .login-form {
@@ -5939,4 +5963,252 @@ body.dark-theme .side-card:hover {
     box-shadow: none !important;
     margin-bottom: 1.5rem !important;
   }
+}
+
+/* =========================================
+   GLOBAL TOPBAR SEARCH DROPDOWN & REPORT SEARCH
+========================================= */
+.top-search-clear,
+.report-input-clear {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.top-search-clear:hover,
+.report-input-clear:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.top-search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max(100%, 420px);
+  max-width: calc(100vw - 32px);
+  max-height: 420px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  padding: 8px;
+  z-index: 1000;
+}
+
+.top-search-group-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #64748b;
+  padding: 8px 10px 4px;
+}
+
+.top-search-result {
+  width: 100%;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.top-search-result:hover,
+.top-search-result.active {
+  background: #eff6ff;
+}
+
+.top-search-result-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e0f2fe;
+  color: #0b4f8a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.top-search-result-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.top-search-result-text strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-search-result-text small {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-search-result-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  flex-shrink: 0;
+}
+
+.top-search-empty {
+  padding: 18px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.top-search-empty strong {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.top-search-empty small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.reports-empty-state {
+  background: var(--color-card-bg, #ffffff);
+  border: 1.5px dashed var(--border, #cbd5e1);
+  border-radius: 16px;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted, #64748b);
+  margin-bottom: 24px;
+}
+
+.reports-empty-state h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--text, #0f172a);
+}
+
+.reports-empty-state p {
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+
+.reports-clear-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: #0b4f8a;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-filter-chip:hover {
+  background: #dbeafe;
+}
+
+/* Dark theme support for search dropdown & chips */
+body.dark-theme .top-search-clear:hover,
+body.dark-theme .report-input-clear:hover {
+  background-color: #334155;
+  color: #f8fafc;
+}
+
+body.dark-theme .top-search-dropdown {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+body.dark-theme .top-search-group-label {
+  color: #94a3b8;
+}
+
+body.dark-theme .top-search-result:hover,
+body.dark-theme .top-search-result.active {
+  background: #0f172a;
+}
+
+body.dark-theme .top-search-result-icon {
+  background: #0f172a;
+  color: #38bdf8;
+}
+
+body.dark-theme .top-search-result-text strong,
+body.dark-theme .top-search-empty strong {
+  color: #f8fafc;
+}
+
+body.dark-theme .top-search-result-text small,
+body.dark-theme .top-search-empty small {
+  color: #94a3b8;
+}
+
+body.dark-theme .top-search-result-badge {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+body.dark-theme .search-filter-chip {
+  background: #0f172a;
+  border-color: #334155;
+  color: #38bdf8;
+}
+
+body.dark-theme .reports-empty-state {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.dark-theme .reports-empty-state h3 {
+  color: #f8fafc;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
 }

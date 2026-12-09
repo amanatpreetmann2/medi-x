@@ -8,31 +8,34 @@ import BookAppointmentModal from '../components/BookAppointmentModal';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useDispatch } from 'react-redux';
-import { addAppointment, loadPatientAppointments } from '../store/slices/appointmentsSlice';
-import { loadPatientMedications } from '../store/slices/medicationsSlice';
-import { loadPatientReports } from '../store/slices/reportsSlice';
-import { getActivePatientId } from '../utils/hospitalStore';
+import { addAppointment, fetchAppointments } from '../store/slices/appointmentsSlice';
+import { fetchMedications } from '../store/slices/medicationsSlice';
+import { fetchHealthRecords } from '../store/slices/reportsSlice';
 
 export default function AppLayout() {
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const { showToast } = useToast();
   const dispatch = useDispatch();
   const [isBookModalOpen, setIsBookModalOpen] = useState(false);
 
-  const patientId = user?.patientId || user?.id || getActivePatientId();
+  const userKey = user?._id || user?.patientId || user?.id;
 
-  // Sync Redux slices whenever active patient changes or on reload
+  // Sync Redux slices from MongoDB whenever authenticated patient changes
   useEffect(() => {
-    if (patientId) {
-      dispatch(loadPatientMedications(patientId));
-      dispatch(loadPatientAppointments(patientId));
-      dispatch(loadPatientReports(patientId));
+    if (isLoggedIn && userKey) {
+      dispatch(fetchMedications());
+      dispatch(fetchAppointments());
+      dispatch(fetchHealthRecords());
     }
-  }, [patientId, dispatch]);
+  }, [isLoggedIn, userKey, dispatch]);
 
-  const handleConfirmBooking = (appointmentData) => {
-    dispatch(addAppointment({ patientId, appointmentData }));
-    showToast(`Appointment scheduled with ${appointmentData.doctor}!`, 'success');
+  const handleConfirmBooking = async (appointmentData) => {
+    try {
+      await dispatch(addAppointment({ appointmentData })).unwrap();
+      showToast(`Appointment scheduled with ${appointmentData.doctor}!`, 'success');
+    } catch (err) {
+      showToast(err || 'Failed to book appointment', 'error');
+    }
   };
 
   return (

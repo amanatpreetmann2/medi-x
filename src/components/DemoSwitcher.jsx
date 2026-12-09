@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { ChevronDown, Check, ShieldCheck } from 'lucide-react';
 import { getAllPatients } from '../utils/hospitalStore';
 
-export default function DemoSwitcher({ currentPatientId, onSwitchPatient, onSwitchToAdmin }) {
+export default function DemoSwitcher({ currentPatientId, currentUserName, onSwitchPatient, onSwitchToAdmin }) {
   const [isOpen, setIsOpen] = useState(false);
   const patients = getAllPatients();
-  const currentPatient = patients.find(p => p.id === currentPatientId) || patients[0];
+  const currentPatient = patients.find(p => p.id === currentPatientId);
+  const labelName = currentUserName || currentPatient?.name || 'Patient';
+  const labelId = currentPatientId || currentPatient?.id || 'MX-1001';
 
   return (
     <div style={{ position: 'relative', display: 'inline-block' }}>
@@ -29,7 +31,7 @@ export default function DemoSwitcher({ currentPatientId, onSwitchPatient, onSwit
         title="Switch demo patient account for evaluation"
       >
         <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981', display: 'inline-block' }} />
-        <span>Evaluation Demo: <strong>{currentPatient?.name}</strong> ({currentPatient?.id})</span>
+        <span>Evaluation Demo: <strong>{labelName}</strong> ({labelId})</span>
         <ChevronDown size={14} />
       </button>
 

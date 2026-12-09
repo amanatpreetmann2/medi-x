@@ -1,7 +1,11 @@
 import React from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import MedixLogo from "./MedixLogo";
 import { useAuth } from "../context/AuthContext";
+import { clearAppointments } from "../store/slices/appointmentsSlice";
+import { clearMedications } from "../store/slices/medicationsSlice";
+import { clearHealthRecords } from "../store/slices/reportsSlice";
 
 import {
   Calendar,
@@ -12,13 +16,13 @@ import {
   LogOut,
   Bell,
   Mail,
-  User,
-  ShieldAlert,
+  User
 } from "lucide-react";
 
 function Sidebar({ onOpenBookAppointment }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const userDisplayName = user?.name || (user?.email ? user.email.split('@')[0] : "Kabir Patel");
   const userEmail = user?.email || "patient@medix.com";
@@ -72,8 +76,11 @@ function Sidebar({ onOpenBookAppointment }) {
     }
   ];
 
-  const handleSignOut = () => {
-    logout();
+  const handleSignOut = async () => {
+    await logout();
+    dispatch(clearAppointments());
+    dispatch(clearMedications());
+    dispatch(clearHealthRecords());
     navigate("/login");
   };
 
