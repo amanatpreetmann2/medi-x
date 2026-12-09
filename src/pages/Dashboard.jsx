@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import StatsCard from "../components/StatsCard";
 import HealthChart from "../components/HealthChart";
@@ -79,7 +79,7 @@ function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propU
     }
   }, [patientKey, apptsStatus, medsStatus, reportsStatus, dispatch]);
 
-  const goTo = (pageName) => {
+  const goTo = useCallback((pageName) => {
     if (propSetPage) propSetPage(pageName);
     const routeMap = {
       Dashboard: "/dashboard",
@@ -91,9 +91,9 @@ function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propU
       Notifications: "/notifications"
     };
     navigate(routeMap[pageName] || "/dashboard");
-  };
+  }, [propSetPage, navigate]);
 
-  const toggleMed = async (med) => {
+  const toggleMed = useCallback(async (med) => {
     try {
       const updated = await dispatch(toggleDose(med.id || med._id)).unwrap();
       const msg = updated.taken
@@ -103,9 +103,12 @@ function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propU
     } catch (err) {
       if (showToast) showToast(err || "Failed to update medication dose", "error");
     }
-  };
+  }, [dispatch, showToast]);
 
-  const nextAppt = appointments.find((a) => a.status === "Upcoming") || appointments[0];
+  const nextAppt = useMemo(
+    () => appointments.find((a) => a.status === "Upcoming") || appointments[0],
+    [appointments]
+  );
   const apptCount = appointments.length;
   const medCount = medications.length;
   const reportCount = reports.length;

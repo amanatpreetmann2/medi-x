@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 // Context Providers
@@ -10,20 +10,28 @@ import { ToastProvider } from "./context/ToastContext";
 import AppLayout from "./layouts/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
-// Pages
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import Appointments from "./pages/Appointments";
-import Medications from "./pages/Medications";
-import Doctors from "./pages/Doctors";
-import Reports from "./pages/Reports";
-import Notifications from "./pages/Notifications";
-import EmailNotifications from "./pages/EmailNotifications";
-import Profile from "./pages/Profile";
-import AdminPanel from "./pages/AdminPanel";
-import Settings from "./pages/Settings";
-import Support from "./pages/Support";
-import NotFound from "./pages/NotFound";
+// Lazy-loaded Pages for Route-Level Code Splitting
+const Login = lazy(() => import("./pages/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Appointments = lazy(() => import("./pages/Appointments"));
+const Medications = lazy(() => import("./pages/Medications"));
+const Doctors = lazy(() => import("./pages/Doctors"));
+const Reports = lazy(() => import("./pages/Reports"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const EmailNotifications = lazy(() => import("./pages/EmailNotifications"));
+const Profile = lazy(() => import("./pages/Profile"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Support = lazy(() => import("./pages/Support"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+function RouteLoader() {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "40vh", color: "var(--muted)", fontSize: "14px", fontWeight: 600 }}>
+      Loading Medi-X...
+    </div>
+  );
+}
 
 function App() {
   return (
@@ -31,36 +39,38 @@ function App() {
       <AuthProvider>
         <ThemeProvider>
           <ToastProvider>
-            <Routes>
-              {/* Public Authentication Route */}
-              <Route path="/login" element={<Login />} />
+            <Suspense fallback={<RouteLoader />}>
+              <Routes>
+                {/* Public Authentication Route */}
+                <Route path="/login" element={<Login />} />
 
-              {/* Protected Healthcare Portal Layout Routes */}
-              <Route
-                path="/"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<Navigate to="/dashboard" replace />} />
-                <Route path="dashboard" element={<Dashboard />} />
-                <Route path="appointments" element={<Appointments />} />
-                <Route path="medications" element={<Medications />} />
-                <Route path="reports" element={<Reports />} />
-                <Route path="doctors" element={<Doctors />} />
-                <Route path="notifications" element={<Notifications />} />
-                <Route path="email-notifications" element={<EmailNotifications />} />
-                <Route path="profile" element={<Profile />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="admin" element={<AdminPanel />} />
-                <Route path="support" element={<Support />} />
-              </Route>
+                {/* Protected Healthcare Portal Layout Routes */}
+                <Route
+                  path="/"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<Navigate to="/dashboard" replace />} />
+                  <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="appointments" element={<Appointments />} />
+                  <Route path="medications" element={<Medications />} />
+                  <Route path="reports" element={<Reports />} />
+                  <Route path="doctors" element={<Doctors />} />
+                  <Route path="notifications" element={<Notifications />} />
+                  <Route path="email-notifications" element={<EmailNotifications />} />
+                  <Route path="profile" element={<Profile />} />
+                  <Route path="settings" element={<Settings />} />
+                  <Route path="admin" element={<AdminPanel />} />
+                  <Route path="support" element={<Support />} />
+                </Route>
 
-              {/* 404 Not Found Catch-All Route */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                {/* 404 Not Found Catch-All Route */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
           </ToastProvider>
         </ThemeProvider>
       </AuthProvider>

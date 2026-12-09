@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 
 function StatsCard({ title, value, icon, onClick, colorScheme = 'blue' }) {
   const colorStyles = {
@@ -53,4 +53,4 @@ function StatsCard({ title, value, icon, onClick, colorScheme = 'blue' }) {
   );
 }
 
-export default StatsCard;
+export default memo(StatsCard);

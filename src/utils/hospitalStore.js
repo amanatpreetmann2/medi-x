@@ -114,11 +114,14 @@ const readJson = (key, fallback) => {
   }
 };
 
+const cloneDefaults = () => JSON.parse(JSON.stringify(DEFAULT_PATIENTS));
+
 export function getAllPatients() {
   const stored = readJson(STORAGE_KEYS.PATIENTS, null);
   if (!Array.isArray(stored) || !stored.length) {
-    localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(DEFAULT_PATIENTS));
-    return DEFAULT_PATIENTS;
+    const fresh = cloneDefaults();
+    localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(fresh));
+    return fresh;
   }
   return stored;
 }
@@ -182,9 +185,11 @@ export function logEmailDelivery(logEntry) {
 }
 
 export function resetToDemoDefaults() {
-  localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(DEFAULT_PATIENTS));
-  localStorage.setItem(STORAGE_KEYS.EMAIL_RECIPIENTS, JSON.stringify(DEFAULT_EMAIL_RECIPIENTS));
+  const freshPatients = cloneDefaults();
+  const freshRecipients = JSON.parse(JSON.stringify(DEFAULT_EMAIL_RECIPIENTS));
+  localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(freshPatients));
+  localStorage.setItem(STORAGE_KEYS.EMAIL_RECIPIENTS, JSON.stringify(freshRecipients));
   localStorage.removeItem(STORAGE_KEYS.DOSE_LOGS);
   localStorage.removeItem(STORAGE_KEYS.EMAIL_LOGS);
-  return DEFAULT_PATIENTS;
+  return freshPatients;
 }
