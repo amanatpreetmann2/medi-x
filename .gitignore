@@ -27,8 +27,10 @@ server/node_modules/
 dist/
 .env
 .env.*
+.env*
 server/.env
 server/.env.*
 !server/.env.example
 !.env.example
 .DS_Store
+.vercel

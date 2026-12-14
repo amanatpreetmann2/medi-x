@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "installCommand": "npm install && npm --prefix server install",
+  "installCommand": "npm install --include=dev && npm --prefix server install --omit=dev",
   "rewrites": [
     {
       "source": "/api/(.*)",
