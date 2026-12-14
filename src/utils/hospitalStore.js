@@ -21,12 +21,19 @@ const DEFAULT_PATIENTS = [
     phone: '+1 (555) 234-5678',
     bloodGroup: 'B+',
     primaryPhysician: 'Dr. Manav Sharma, MD (Cardiologist)',
-    chronicConditions: ['Hypertension (Stage 1)', 'Mild Intermittent Asthma'],
+    chronicConditions: [
+      'Hypertension (Stage 1)',
+      'Mild Intermittent Asthma',
+      'Seasonal Allergic Rhinitis',
+      'Vitamin D Deficiency'
+    ],
     knownAllergies: [{ allergen: 'Penicillin', severity: 'Moderate', reaction: 'Rash' }],
     vitals: { bp: '124/82 mmHg', bpStatus: 'Normal (Controlled)', pulse: '72 bpm', spo2: '98%', temp: '98.6 °F', glucose: '94 mg/dL' },
     medications: [
       { id: 'med_101', name: 'Lisinopril', dosage: '10mg', period: 'Morning', time: '8:00 AM', doctor: 'Dr. Manav Sharma', taken: true },
-      { id: 'med_102', name: 'Atorvastatin', dosage: '20mg', period: 'Evening', time: '7:30 PM', doctor: 'Dr. Manav Sharma', taken: false }
+      { id: 'med_102', name: 'Atorvastatin', dosage: '20mg', period: 'Evening', time: '7:30 PM', doctor: 'Dr. Manav Sharma', taken: false },
+      { id: 'med_103', name: 'Montelukast (Singulair)', dosage: '10mg', period: 'Night', time: '9:30 PM', doctor: 'Dr. Rohan Malhotra', taken: false },
+      { id: 'med_104', name: 'Cholecalciferol (Vitamin D3)', dosage: '2000 IU', period: 'Afternoon', time: '1:30 PM', doctor: 'Dr. Arjun Verma', taken: true }
     ],
     appointments: [
       { id: 'APT-1001', doctor: 'Dr. Manav Sharma', specialty: 'Cardiology', date: '2026-11-04', time: '10:00 AM', department: 'Cardiovascular Care Center', status: 'Upcoming', reason: 'Hypertension Follow-up', initials: 'MS' }
@@ -41,12 +48,20 @@ const DEFAULT_PATIENTS = [
     password: 'MedixPatient2026!',
     phone: '+1 (555) 789-0123',
     bloodGroup: 'O+',
-    primaryPhysician: 'Dr. Jatin Garg, MD (Endocrinologist)',
-    chronicConditions: ['Type 2 Diabetes Mellitus', 'Hyperlipidemia'],
+    primaryPhysician: 'Dr. Meera Kapoor, MD (Endocrinologist)',
+    chronicConditions: [
+      'Type 2 Diabetes Mellitus',
+      'Hyperlipidemia',
+      'Hypothyroidism',
+      'Gastroesophageal Reflux Disease (GERD)'
+    ],
     knownAllergies: [{ allergen: 'Sulfa Antibiotics', severity: 'Moderate', reaction: 'Hives' }],
     vitals: { bp: '122/78 mmHg', bpStatus: 'Normal (Controlled)', pulse: '74 bpm', spo2: '98%', temp: '98.4 °F', glucose: '124 mg/dL' },
     medications: [
-      { id: 'med_201', name: 'Metformin HCl ER', dosage: '1000mg', period: 'Morning', time: '8:00 AM', doctor: 'Dr. Jatin Garg', taken: true }
+      { id: 'med_201', name: 'Metformin HCl ER', dosage: '1000mg', period: 'Morning', time: '8:00 AM', doctor: 'Dr. Meera Kapoor', taken: true },
+      { id: 'med_202', name: 'Levothyroxine Sodium', dosage: '50mcg', period: 'Morning', time: '6:45 AM', doctor: 'Dr. Meera Kapoor', taken: true },
+      { id: 'med_203', name: 'Pantoprazole (Protonix)', dosage: '40mg', period: 'Morning', time: '7:15 AM', doctor: 'Dr. Sneha Kulkarni', taken: false },
+      { id: 'med_204', name: 'Sitagliptin (Januvia)', dosage: '100mg', period: 'Afternoon', time: '1:00 PM', doctor: 'Dr. Meera Kapoor', taken: false }
     ],
     appointments: [
       { id: 'APT-2001', doctor: 'Dr. Jatin Garg', specialty: 'Endocrinology', date: '2026-11-08', time: '11:15 AM', department: 'Diabetes & Metabolism Institute', status: 'Upcoming', reason: 'Quarterly HbA1c Review', initials: 'JG' }
@@ -61,12 +76,20 @@ const DEFAULT_PATIENTS = [
     password: 'MedixPatient2026!',
     phone: '+1 (555) 456-7890',
     bloodGroup: 'AB+',
-    primaryPhysician: 'Dr. Manav Sharma, MD (Sports Medicine)',
-    chronicConditions: ['Post-ACL Reconstruction (Rehab Phase 3)'],
+    primaryPhysician: 'Dr. Arjun Verma, MS (Orthopedics & Sports Medicine)',
+    chronicConditions: [
+      'Post-ACL Reconstruction (Rehab Phase 3)',
+      'Iron Deficiency Anemia',
+      'Episodic Migraine',
+      'Mild Eczema'
+    ],
     knownAllergies: [],
     vitals: { bp: '118/76 mmHg', bpStatus: 'Optimal', pulse: '66 bpm', spo2: '99%', temp: '98.6 °F', glucose: '88 mg/dL' },
     medications: [
-      { id: 'med_301', name: 'Ferrous Sulfate', dosage: '325mg', period: 'Morning', time: '7:30 AM', doctor: 'Dr. Jatin Garg', taken: true }
+      { id: 'med_301', name: 'Ferrous Sulfate', dosage: '325mg', period: 'Morning', time: '7:30 AM', doctor: 'Dr. Jatin Garg', taken: true },
+      { id: 'med_302', name: 'Naproxen Sodium', dosage: '250mg', period: 'Evening', time: '7:00 PM', doctor: 'Dr. Arjun Verma', taken: false },
+      { id: 'med_303', name: 'Sumatriptan', dosage: '50mg', period: 'Afternoon', time: '2:00 PM', doctor: 'Dr. Jatin Garg', taken: false },
+      { id: 'med_304', name: 'Hydrocortisone 1% Cream', dosage: 'Topical', period: 'Night', time: '9:30 PM', doctor: 'Dr. Priya Nair', taken: false }
     ],
     appointments: [
       { id: 'APT-3001', doctor: 'Dr. Manav Sharma', specialty: 'Sports Medicine', date: '2026-11-12', time: '04:00 PM', department: 'Sports Rehab Center', status: 'Upcoming', reason: 'Post-ACL Functional Assessment', initials: 'MS' }

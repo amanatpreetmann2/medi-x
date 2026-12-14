@@ -145,14 +145,22 @@ function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propU
           </p>
 
           {/* Allergies Notice */}
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(239, 68, 68, 0.3)", border: "1px solid rgba(254, 202, 202, 0.5)", padding: "4px 10px", borderRadius: "8px", fontSize: "12px", color: "#FFF" }}>
-            <ShieldAlert size={14} />
-            <span>
-              Allergies:{" "}
-              {patient?.knownAllergies?.length
-                ? patient.knownAllergies.map((a) => `${a.allergen} (${a.severity})`).join(", ")
-                : "No known drug allergies recorded"}
-            </span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(239, 68, 68, 0.3)", border: "1px solid rgba(254, 202, 202, 0.5)", padding: "4px 10px", borderRadius: "8px", fontSize: "12px", color: "#FFF" }}>
+              <ShieldAlert size={14} />
+              <span>
+                Allergies:{" "}
+                {patient?.knownAllergies?.length
+                  ? patient.knownAllergies.map((a) => `${a.allergen} (${a.severity})`).join(", ")
+                  : "No known drug allergies recorded"}
+              </span>
+            </div>
+            {patient?.chronicConditions?.length > 0 && (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(255, 255, 255, 0.16)", border: "1px solid rgba(255, 255, 255, 0.3)", padding: "4px 10px", borderRadius: "8px", fontSize: "12px", color: "#FFF" }}>
+                <Activity size={14} />
+                <span>Conditions: {patient.chronicConditions.join(" • ")}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

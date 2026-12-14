@@ -120,7 +120,7 @@ function Topbar() {
     });
 
     DOCTORS.forEach((doc) => {
-      const haystack = `${doc.name} ${doc.specialty} ${doc.location} ${doc.description}`.toLowerCase();
+      const haystack = `${doc.name} ${doc.specialty} ${doc.location} ${doc.description} ${(doc.treats || []).join(" ")}`.toLowerCase();
       if (haystack.includes(q)) {
         results.push({
           key: `doc-${doc.name}`,

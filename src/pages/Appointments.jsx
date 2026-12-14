@@ -27,6 +27,8 @@ import {
 } from "../store/slices/appointmentsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { DOCTORS } from "../data/doctors";
+import { DISEASES_CATALOG } from "../data/diseasesAndMeds";
 
 export default function Appointments({ user: propUser, showToast: propShowToast }) {
   const { user: authUser } = useAuth();
@@ -77,6 +79,19 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
 
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = (searchParams.get("q") || "").trim();
+
+  useEffect(() => {
+    if (searchParams.get("book") === "1") {
+      const requestedDoctor = searchParams.get("doctor");
+      const matched = DOCTORS.find((d) => d.name === requestedDoctor);
+      if (matched) {
+        setBookDoctor(matched.name);
+        setBookSpecialty(matched.specialty);
+        setBookDepartment(matched.department || `${matched.specialty} Wing`);
+      }
+      setIsBookModalOpen(true);
+    }
+  }, [searchParams]);
 
   // Filter Upcoming vs Past/Cancelled from Redux store (and optional ?q= search query)
   const matchesQuery = (appt) => {
@@ -573,24 +588,50 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
 
             <form onSubmit={handleConfirmBooking} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--text, #334155)", marginBottom: "4px" }}>Select Doctor *</label>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--text, #334155)", marginBottom: "4px" }}>Problem / Disease (Auto-Selects Specialist)</label>
                 <select
-                  value={bookDoctor}
+                  defaultValue=""
                   onChange={(e) => {
-                    const doc = e.target.value;
-                    setBookDoctor(doc);
-                    if (doc.includes("Manav")) {
-                      setBookSpecialty("Cardiology");
-                      setBookDepartment("Cardiovascular Care Center - Suite 4B");
-                    } else {
-                      setBookSpecialty("Neurology & General Medicine");
-                      setBookDepartment("Specialty Care Wing - Room 204");
+                    const disease = DISEASES_CATALOG.find((d) => d.name === e.target.value);
+                    if (disease) {
+                      const doc = DOCTORS.find((d) => d.name === disease.recommendedDoctor);
+                      setBookDoctor(disease.recommendedDoctor);
+                      setBookSpecialty(disease.specialty);
+                      setBookDepartment(doc?.department || `${disease.specialty} Wing`);
+                      setBookReason(`Consultation for ${disease.name}`);
                     }
                   }}
                   style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", fontSize: "13px", boxSizing: "border-box", background: "var(--color-card-bg, #FFFFFF)", color: "var(--text, #0F172A)" }}
                 >
-                  <option value="Dr. Manav Sharma">Dr. Manav Sharma (Cardiology)</option>
-                  <option value="Dr. Jatin Garg">Dr. Jatin Garg (Neurology & General Medicine)</option>
+                  <option value="">-- Choose a disease/problem or select doctor below --</option>
+                  {DISEASES_CATALOG.map((d) => (
+                    <option key={d.name} value={d.name}>
+                      {d.name} ({d.specialty} — {d.recommendedDoctor})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--text, #334155)", marginBottom: "4px" }}>Select Doctor *</label>
+                <select
+                  value={bookDoctor}
+                  onChange={(e) => {
+                    const docName = e.target.value;
+                    setBookDoctor(docName);
+                    const matched = DOCTORS.find((d) => d.name === docName);
+                    if (matched) {
+                      setBookSpecialty(matched.specialty);
+                      setBookDepartment(matched.department || `${matched.specialty} Wing`);
+                    }
+                  }}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", fontSize: "13px", boxSizing: "border-box", background: "var(--color-card-bg, #FFFFFF)", color: "var(--text, #0F172A)" }}
+                >
+                  {DOCTORS.map((doc) => (
+                    <option key={doc.name} value={doc.name}>
+                      {doc.name} ({doc.specialty})
+                    </option>
+                  ))}
                 </select>
               </div>
 

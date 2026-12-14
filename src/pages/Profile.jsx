@@ -11,6 +11,7 @@ import {
 import PageHeader from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { DISEASES_CATALOG } from "../data/diseasesAndMeds";
 
 export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, showToast: propShowToast }) {
   const { user: authUser, updateUser: authUpdateUser } = useAuth();
@@ -33,6 +34,8 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
   const [emergencyPhone, setEmergencyPhone] = useState(user?.emergencyContact?.phone || "");
   const [emergencyRel, setEmergencyRel] = useState(user?.emergencyContact?.relationship || "Family");
   const [medicalHistory, setMedicalHistory] = useState(user?.medicalHistory || "");
+  const [chronicConditions, setChronicConditions] = useState(user?.chronicConditions || []);
+  const [newConditionInput, setNewConditionInput] = useState("");
 
   // Sync when authenticated user changes
   React.useEffect(() => {
@@ -45,7 +48,20 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
     setEmergencyPhone(user?.emergencyContact?.phone || "");
     setEmergencyRel(user?.emergencyContact?.relationship || "Family");
     setMedicalHistory(user?.medicalHistory || "");
+    setChronicConditions(Array.isArray(user?.chronicConditions) ? user.chronicConditions : []);
   }, [user]);
+
+  const handleAddCondition = (conditionName) => {
+    const clean = (conditionName || "").trim();
+    if (!clean) return;
+    if (chronicConditions.some((c) => c.toLowerCase() === clean.toLowerCase())) return;
+    setChronicConditions((prev) => [...prev, clean]);
+    setNewConditionInput("");
+  };
+
+  const handleRemoveCondition = (conditionName) => {
+    setChronicConditions((prev) => prev.filter((c) => c !== conditionName));
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -60,6 +76,7 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
         phone: emergencyPhone,
         relationship: emergencyRel
       },
+      chronicConditions,
       medicalHistory
     };
 
@@ -244,6 +261,88 @@ export default function Profile({ user: propUser, onUpdateUser: propUpdateUser, 
                 onChange={(e) => setEmergencyPhone(e.target.value)}
                 style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", fontSize: "13px", boxSizing: "border-box", background: "var(--color-card-bg, #FFFFFF)", color: "var(--text, #0F172A)" }}
               />
+            </div>
+          </div>
+
+          <div style={{ marginTop: "16px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--text, #334155)", marginBottom: "6px" }}>
+              Active Diseases & Chronic Conditions
+            </label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
+              {chronicConditions.map((cond) => (
+                <span
+                  key={cond}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "var(--light-blue, #EFF6FF)",
+                    color: "var(--blue, #1E40AF)",
+                    border: "1px solid var(--border, #BFDBFE)",
+                    borderRadius: "20px",
+                    padding: "4px 10px",
+                    fontSize: "12px",
+                    fontWeight: 600
+                  }}
+                >
+                  {cond}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveCondition(cond)}
+                    aria-label={`Remove ${cond}`}
+                    style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", fontWeight: 800, padding: 0, lineHeight: 1 }}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+              <input
+                type="text"
+                placeholder="Add a disease or condition (e.g. Migraine, Hypothyroidism)"
+                value={newConditionInput}
+                onChange={(e) => setNewConditionInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddCondition(newConditionInput);
+                  }
+                }}
+                style={{ flex: 1, padding: "9px 12px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", fontSize: "13px", boxSizing: "border-box", background: "var(--color-card-bg, #FFFFFF)", color: "var(--text, #0F172A)" }}
+              />
+              <button
+                type="button"
+                onClick={() => handleAddCondition(newConditionInput)}
+                style={{ padding: "9px 14px", borderRadius: "8px", border: "1px solid var(--border, #CBD5E1)", background: "var(--color-subtle-bg, #F1F5F9)", color: "var(--text, #0F172A)", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
+              >
+                + Add
+              </button>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+              <span style={{ fontSize: "11px", color: "var(--muted, #64748B)", fontWeight: 600 }}>Quick add:</span>
+              {DISEASES_CATALOG.filter(
+                (d) => !chronicConditions.some((c) => c.toLowerCase() === d.name.toLowerCase())
+              )
+                .slice(0, 6)
+                .map((d) => (
+                  <button
+                    key={d.name}
+                    type="button"
+                    onClick={() => handleAddCondition(d.name)}
+                    style={{
+                      fontSize: "11px",
+                      padding: "3px 8px",
+                      borderRadius: "14px",
+                      border: "1px dashed var(--border, #94A3B8)",
+                      background: "transparent",
+                      color: "var(--text, #334155)",
+                      cursor: "pointer"
+                    }}
+                  >
+                    + {d.name}
+                  </button>
+                ))}
             </div>
           </div>
 

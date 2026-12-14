@@ -85,7 +85,12 @@ const DEMO_PATIENTS_SEED = [
         { allergen: 'Penicillin', severity: 'Moderate', reaction: 'Diffuse cutaneous rash & pruritus' },
         { allergen: 'Peanuts', severity: 'Severe', reaction: 'Anaphylaxis - Epipen prescribed' }
       ],
-      chronicConditions: ['Hypertension (Stage 1)', 'Mild Intermittent Asthma'],
+      chronicConditions: [
+        'Hypertension (Stage 1)',
+        'Mild Intermittent Asthma',
+        'Seasonal Allergic Rhinitis',
+        'Vitamin D Deficiency'
+      ],
       medicalHistory: 'Fictional demo profile: Diagnosed with essential hypertension in 2021. Controlled with Lisinopril. Childhood asthma.',
       vitals: {
         bp: '124/82 mmHg',
@@ -192,6 +197,35 @@ const DEMO_PATIENTS_SEED = [
         refillsRemaining: 6,
         purpose: 'Musculoskeletal Relaxation',
         taken: false
+      },
+      {
+        name: 'Montelukast (Singulair)',
+        dosage: '10mg',
+        unit: '1 tablet',
+        period: 'Night',
+        time: '9:30 PM',
+        instructions: 'Take once daily at night for airway and allergy protection.',
+        doctor: 'Dr. Rohan Malhotra',
+        specialty: 'Pulmonology',
+        rxNumber: 'RX-540281',
+        refillsRemaining: 4,
+        purpose: 'Allergic Rhinitis & Asthma Prevention',
+        taken: false
+      },
+      {
+        name: 'Cholecalciferol (Vitamin D3)',
+        dosage: '2000 IU',
+        unit: '1 softgel',
+        period: 'Afternoon',
+        time: '1:30 PM',
+        instructions: 'Take after lunch for optimal absorption.',
+        doctor: 'Dr. Arjun Verma',
+        specialty: 'Orthopedics',
+        rxNumber: 'RX-540319',
+        refillsRemaining: 5,
+        purpose: 'Vitamin D Deficiency & Bone Health',
+        taken: true,
+        takenTime: '1:40 PM'
       }
     ],
     appointments: [
@@ -300,7 +334,12 @@ const DEMO_PATIENTS_SEED = [
       knownAllergies: [
         { allergen: 'Sulfa Antibiotics', severity: 'Moderate', reaction: 'Generalized hives' }
       ],
-      chronicConditions: ['Type 2 Diabetes Mellitus', 'Hyperlipidemia'],
+      chronicConditions: [
+        'Type 2 Diabetes Mellitus',
+        'Hyperlipidemia',
+        'Hypothyroidism',
+        'Gastroesophageal Reflux Disease (GERD)'
+      ],
       medicalHistory: 'Fictional demo profile: Managed with Metformin ER and lifestyle modifications.',
       vitals: {
         bp: '122/78 mmHg',
@@ -354,6 +393,49 @@ const DEMO_PATIENTS_SEED = [
         rxNumber: 'RX-663910',
         refillsRemaining: 2,
         purpose: 'Cardiovascular Risk Reduction',
+        taken: false
+      },
+      {
+        name: 'Levothyroxine Sodium',
+        dosage: '50mcg',
+        unit: '1 tablet',
+        period: 'Morning',
+        time: '6:45 AM',
+        instructions: 'Take on an empty stomach 30–45 minutes before breakfast.',
+        doctor: 'Dr. Meera Kapoor',
+        specialty: 'Endocrinology',
+        rxNumber: 'RX-772410',
+        refillsRemaining: 5,
+        purpose: 'Hypothyroidism Hormone Replacement',
+        taken: true,
+        takenTime: '6:50 AM'
+      },
+      {
+        name: 'Pantoprazole (Protonix)',
+        dosage: '40mg',
+        unit: '1 delayed-release tablet',
+        period: 'Morning',
+        time: '7:15 AM',
+        instructions: 'Swallow whole 30 minutes before breakfast.',
+        doctor: 'Dr. Sneha Kulkarni',
+        specialty: 'Gastroenterology',
+        rxNumber: 'RX-772588',
+        refillsRemaining: 3,
+        purpose: 'Acid Reflux & GERD Relief',
+        taken: false
+      },
+      {
+        name: 'Sitagliptin (Januvia)',
+        dosage: '100mg',
+        unit: '1 tablet',
+        period: 'Afternoon',
+        time: '1:00 PM',
+        instructions: 'Take once daily with midday meal.',
+        doctor: 'Dr. Meera Kapoor',
+        specialty: 'Endocrinology',
+        rxNumber: 'RX-772690',
+        refillsRemaining: 4,
+        purpose: 'Post-Meal Glycemic Control',
         taken: false
       }
     ],
@@ -422,7 +504,12 @@ const DEMO_PATIENTS_SEED = [
       primaryPhysician: 'Dr. Manav Sharma, MD (Sports Medicine)',
       emergencyContact: { name: 'Neha Mehta', relationship: 'Sister', phone: '+1 (555) 876-5432' },
       knownAllergies: [],
-      chronicConditions: ['Post-ACL Reconstruction (Rehab Phase 3)'],
+      chronicConditions: [
+        'Post-ACL Reconstruction (Rehab Phase 3)',
+        'Iron Deficiency Anemia',
+        'Episodic Migraine',
+        'Mild Eczema'
+      ],
       medicalHistory: 'Fictional demo profile: Post-ACL rehab with physical therapy.',
       vitals: {
         bp: '118/76 mmHg',
@@ -477,6 +564,48 @@ const DEMO_PATIENTS_SEED = [
         refillsRemaining: 4,
         purpose: 'Bone Mineral Density',
         taken: false
+      },
+      {
+        name: 'Naproxen Sodium',
+        dosage: '250mg',
+        unit: '1 tablet',
+        period: 'Evening',
+        time: '7:30 PM',
+        instructions: 'Take with dinner to reduce joint inflammation.',
+        doctor: 'Dr. Arjun Verma',
+        specialty: 'Orthopedics',
+        rxNumber: 'RX-119915',
+        refillsRemaining: 2,
+        purpose: 'Post-ACL Joint Inflammation',
+        taken: false
+      },
+      {
+        name: 'Sumatriptan',
+        dosage: '50mg',
+        unit: '1 tablet',
+        period: 'Afternoon',
+        time: '2:00 PM',
+        instructions: 'Take at the first sign of migraine headache.',
+        doctor: 'Dr. Jatin Garg',
+        specialty: 'Neurology',
+        rxNumber: 'RX-119940',
+        refillsRemaining: 3,
+        purpose: 'Acute Migraine Relief',
+        taken: false
+      },
+      {
+        name: 'Hydrocortisone 1% Cream',
+        dosage: 'Topical',
+        unit: 'Thin layer',
+        period: 'Night',
+        time: '9:30 PM',
+        instructions: 'Apply thinly to affected skin patches before sleep.',
+        doctor: 'Dr. Priya Nair',
+        specialty: 'Dermatology',
+        rxNumber: 'RX-119972',
+        refillsRemaining: 3,
+        purpose: 'Mild Eczema Flare Management',
+        taken: false
       }
     ],
     appointments: [
@@ -523,7 +652,34 @@ const DEMO_PATIENTS_SEED = [
 export async function seedDemoPatientsIfMissing() {
   for (const item of DEMO_PATIENTS_SEED) {
     const existing = await User.findOne({ email: item.profile.email });
-    if (existing) continue;
+    if (existing) {
+      const existingConditions = new Set(
+        (existing.chronicConditions || []).map((c) => c.toLowerCase())
+      );
+      const missingConditions = (item.profile.chronicConditions || []).filter(
+        (c) => !existingConditions.has(c.toLowerCase())
+      );
+      if (missingConditions.length) {
+        await User.updateOne(
+          { _id: existing._id },
+          { $addToSet: { chronicConditions: { $each: missingConditions } } }
+        );
+      }
+
+      if (item.medications?.length) {
+        const currentMeds = await Medication.find({ user: existing._id }).select('name');
+        const currentNames = new Set(currentMeds.map((m) => m.name.toLowerCase()));
+        const remainingSlots = Math.max(0, 10 - currentMeds.length);
+        const medsToInsert = item.medications
+          .filter((m) => !currentNames.has(m.name.toLowerCase()))
+          .slice(0, remainingSlots)
+          .map((m) => ({ ...m, user: existing._id }));
+        if (medsToInsert.length) {
+          await Medication.insertMany(medsToInsert);
+        }
+      }
+      continue;
+    }
 
     const user = await User.create(item.profile);
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import DoctorProfileModal from "../components/DoctorProfileModal";
-import { DOCTORS } from "../data/doctors";
+import { DOCTORS, DOCTOR_SPECIALTIES } from "../data/doctors";
 
 import {
   Calendar,
@@ -14,6 +14,7 @@ import {
 import PageHeader from "../components/PageHeader";
 
 function Doctors({ onOpenBookAppointment, showToast }) {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") || "";
   const [selectedSpecialty, setSelectedSpecialty] = useState("All Specialties");
@@ -22,8 +23,7 @@ function Doctors({ onOpenBookAppointment, showToast }) {
 
   const specialties = [
     "All Specialties",
-    "Cardiology",
-    "Neurology"
+    ...DOCTOR_SPECIALTIES
   ];
 
   const doctors = DOCTORS;
@@ -38,7 +38,8 @@ function Doctors({ onOpenBookAppointment, showToast }) {
       doc.name.toLowerCase().includes(q) ||
       doc.specialty.toLowerCase().includes(q) ||
       doc.location.toLowerCase().includes(q) ||
-      doc.description.toLowerCase().includes(q);
+      doc.description.toLowerCase().includes(q) ||
+      (doc.treats || []).some((item) => item.toLowerCase().includes(q));
     return matchesSpecialty && matchesQuery;
   });
 
@@ -50,8 +51,13 @@ function Doctors({ onOpenBookAppointment, showToast }) {
   const handleBookDoctor = (doc) => {
     if (onOpenBookAppointment) {
       onOpenBookAppointment(doc?.name || "Doctor");
-    } else if (showToast) {
-      showToast(`Opening scheduler for ${doc?.name || 'physician'}...`, "info");
+    } else {
+      const params = new URLSearchParams({
+        book: "1",
+        doctor: doc?.name || DOCTORS[0].name,
+        specialty: doc?.specialty || DOCTORS[0].specialty
+      });
+      navigate(`/appointments?${params.toString()}`);
     }
   };
 
@@ -133,6 +139,27 @@ function Doctors({ onOpenBookAppointment, showToast }) {
               <p className="doctor-description">
                 {doctor.description}
               </p>
+
+              {doctor.treats?.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+                  {doctor.treats.map((condition) => (
+                    <span
+                      key={condition}
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        padding: "3px 8px",
+                        borderRadius: "999px",
+                        background: "var(--light-blue, #EFF6FF)",
+                        color: "var(--blue, #0B4F8A)",
+                        border: "1px solid var(--border, #BFDBFE)"
+                      }}
+                    >
+                      {condition}
+                    </span>
+                  ))}
+                </div>
+              )}
 
 
               <div className="doctor-info-row">

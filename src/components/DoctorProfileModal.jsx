@@ -176,6 +176,32 @@ export default function DoctorProfileModal({ doctor, isOpen, onClose, onBookNow 
             </p>
           </div>
 
+          {doctor.treats?.length > 0 && (
+            <div>
+              <h3 style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text, #1e293b)' }}>
+                Conditions & Problems Treated
+              </h3>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {doctor.treats.map((condition) => (
+                  <span
+                    key={condition}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '16px',
+                      background: 'var(--bg, #f8fafc)',
+                      border: '1px solid var(--border, #e2e8f0)',
+                      fontSize: '0.78rem',
+                      color: 'var(--text, #1e293b)',
+                      fontWeight: 600
+                    }}
+                  >
+                    {condition}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Education & Credentials */}
           <div
             style={{

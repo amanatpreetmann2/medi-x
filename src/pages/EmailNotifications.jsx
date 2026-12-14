@@ -46,7 +46,8 @@ export default function EmailNotifications({ user, showToast }) {
 
   // Check backend server status
   useEffect(() => {
-    fetch('http://localhost:5000/api/status')
+    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+    fetch(`${apiBase}/api/status`)
       .then(res => res.json())
       .then(data => {
         setServerStatus({ online: true, smtpConfigured: data.smtpConfigured, checked: true });

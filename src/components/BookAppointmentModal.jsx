@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Calendar, X, Video, UserCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useForm } from '../hooks/useForm';
 import { validateRequired, validateFutureDate, validateMinLength } from '../utils/formValidators';
+import { DOCTORS, DOCTOR_SPECIALTIES } from '../data/doctors';
+import { DISEASES_CATALOG } from '../data/diseasesAndMeds';
 
 export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
   const [isSuccess, setIsSuccess] = useState(false);
@@ -138,6 +140,42 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
 
         {!isSuccess ? (
           <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* Quick-Select Disease / Problem */}
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)', display: 'block', marginBottom: '4px' }}>
+                Problem / Disease (Auto-Selects Specialist)
+              </label>
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  const selectedName = e.target.value;
+                  const disease = DISEASES_CATALOG.find((d) => d.name === selectedName);
+                  if (disease) {
+                    setFieldValue('specialty', disease.specialty);
+                    setFieldValue('doctor', disease.recommendedDoctor);
+                    setFieldValue('reason', `Consultation for ${disease.name}`);
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  border: '1.5px solid var(--border)',
+                  background: 'var(--color-white)',
+                  color: 'var(--text)',
+                  fontSize: '13px',
+                  outline: 'none'
+                }}
+              >
+                <option value="">-- Choose a disease/problem or select doctor below --</option>
+                {DISEASES_CATALOG.map((d) => (
+                  <option key={d.name} value={d.name}>
+                    {d.name} ({d.specialty} — {d.recommendedDoctor})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Specialty */}
             <div>
               <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text)', display: 'block', marginBottom: '4px' }}>
@@ -146,7 +184,14 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
               <select
                 name="specialty"
                 value={values.specialty}
-                onChange={handleChange}
+                onChange={(e) => {
+                  const nextSpecialty = e.target.value;
+                  setFieldValue('specialty', nextSpecialty);
+                  const matchingDoc = DOCTORS.find((d) => d.specialty === nextSpecialty);
+                  if (matchingDoc) {
+                    setFieldValue('doctor', matchingDoc.name);
+                  }
+                }}
                 onBlur={handleBlur}
                 style={{
                   width: '100%',
@@ -159,11 +204,12 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
                   outline: 'none'
                 }}
               >
-                <option value="Cardiology">Cardiology & Heart Care</option>
-                <option value="Dermatology">Dermatology & Skin</option>
-                <option value="Neurology">Neurology & Brain Health</option>
-                <option value="General Medicine">General Family Medicine</option>
-                <option value="Pediatrics">Pediatrics</option>
+                {DOCTOR_SPECIALTIES.map((spec) => (
+                  <option key={spec} value={spec}>
+                    {spec}
+                  </option>
+                ))}
+                <option value="General Medicine">General Medicine</option>
               </select>
               {touched.specialty && errors.specialty && (
                 <div style={{ color: '#EF4444', fontSize: '11px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -180,7 +226,14 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
               <select
                 name="doctor"
                 value={values.doctor}
-                onChange={handleChange}
+                onChange={(e) => {
+                  const selectedName = e.target.value;
+                  setFieldValue('doctor', selectedName);
+                  const docObj = DOCTORS.find((d) => d.name === selectedName);
+                  if (docObj) {
+                    setFieldValue('specialty', docObj.specialty);
+                  }
+                }}
                 onBlur={handleBlur}
                 style={{
                   width: '100%',
@@ -193,8 +246,11 @@ export default function BookAppointmentModal({ isOpen, onClose, onConfirm }) {
                   outline: 'none'
                 }}
               >
-                <option value="Dr. Manav Sharma">Dr. Manav Sharma (Cardiologist)</option>
-                <option value="Dr. Jatin Garg">Dr. Jatin Garg (Neurology & General Medicine)</option>
+                {DOCTORS.map((doc) => (
+                  <option key={doc.name} value={doc.name}>
+                    {doc.name} ({doc.specialty})
+                  </option>
+                ))}
               </select>
               {touched.doctor && errors.doctor && (
                 <div style={{ color: '#EF4444', fontSize: '11px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>

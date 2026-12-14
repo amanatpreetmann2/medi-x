@@ -325,7 +325,8 @@ export async function sendEmailNotification({
 
   // Try to deliver via backend Nodemailer endpoint
   try {
-    const response = await fetch('http://localhost:5000/api/send-email', {
+    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+    const response = await fetch(`${apiBase}/api/send-email`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

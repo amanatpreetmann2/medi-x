@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import MedixLogo from "./MedixLogo";
 
 import {
@@ -8,9 +9,17 @@ import {
 } from "lucide-react";
 
 function Footer({ setPage, onNavigateHome }) {
+  const navigate = useNavigate();
+
+  const handleNav = (pageName, route) => {
+    if (setPage) setPage(pageName);
+    else navigate(route);
+  };
+
   const handleGoHome = () => {
     if (onNavigateHome) onNavigateHome();
     else if (setPage) setPage("Dashboard");
+    else navigate("/dashboard");
   };
 
   return (
@@ -44,10 +53,10 @@ function Footer({ setPage, onNavigateHome }) {
 
           <h4>Quick Links</h4>
 
-          <span style={{ cursor: "pointer" }} onClick={() => setPage && setPage("Dashboard")}>Dashboard</span>
-          <span style={{ cursor: "pointer" }} onClick={() => setPage && setPage("Appointments")}>Appointments</span>
-          <span style={{ cursor: "pointer" }} onClick={() => setPage && setPage("Doctors")}>Doctors</span>
-          <span style={{ cursor: "pointer" }} onClick={() => setPage && setPage("Reports")}>Reports</span>
+          <span style={{ cursor: "pointer" }} onClick={() => handleNav("Dashboard", "/dashboard")}>Dashboard</span>
+          <span style={{ cursor: "pointer" }} onClick={() => handleNav("Appointments", "/appointments")}>Appointments</span>
+          <span style={{ cursor: "pointer" }} onClick={() => handleNav("Doctors", "/doctors")}>Doctors</span>
+          <span style={{ cursor: "pointer" }} onClick={() => handleNav("Reports", "/reports")}>Reports</span>
 
         </div>
 

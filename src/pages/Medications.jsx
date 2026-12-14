@@ -19,6 +19,8 @@ import {
 } from "../store/slices/medicationsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { DOCTORS } from "../data/doctors";
+import { COMMON_MEDICATIONS } from "../data/diseasesAndMeds";
 
 const MODAL_BACKDROP = {
   position: "fixed", inset: 0, background: "rgba(15, 30, 50, 0.6)",
@@ -96,6 +98,8 @@ export default function Medications({ user: propUser, showToast: propShowToast }
   const [newMedTime, setNewMedTime] = useState("8:00 AM");
   const [newMedInstructions, setNewMedInstructions] = useState("");
   const [newMedDoctor, setNewMedDoctor] = useState("Dr. Manav Sharma");
+  const [newMedPurpose, setNewMedPurpose] = useState("");
+  const [selectedPreset, setSelectedPreset] = useState("");
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
@@ -132,6 +136,7 @@ export default function Medications({ user: propUser, showToast: propShowToast }
     if (!newMedDose.trim()) return setFormError("Dosage is required (e.g. 10mg, 1 tablet)");
     setFormError("");
 
+    const selectedDoctorObj = DOCTORS.find((d) => d.name === newMedDoctor);
     const newMed = {
       name: newMedName.trim(),
       dosage: newMedDose.trim(),
@@ -139,11 +144,11 @@ export default function Medications({ user: propUser, showToast: propShowToast }
       time: newMedTime || "8:00 AM",
       instructions: newMedInstructions || "Take with water after meal",
       doctor: newMedDoctor,
-      specialty: "Clinical Medicine",
+      specialty: selectedDoctorObj?.specialty || "Clinical Medicine",
       startDate: new Date().toISOString().split("T")[0],
       endDate: "Ongoing",
       refillsRemaining: 3,
-      purpose: "Therapeutic Prescription"
+      purpose: newMedPurpose.trim() || "Therapeutic Prescription"
     };
 
     try {
@@ -153,6 +158,8 @@ export default function Medications({ user: propUser, showToast: propShowToast }
       setNewMedName("");
       setNewMedDose("");
       setNewMedInstructions("");
+      setNewMedPurpose("");
+      setSelectedPreset("");
       setNewMedPeriod("Morning");
       setNewMedTime("8:00 AM");
       setNewMedDoctor("Dr. Manav Sharma");
@@ -396,7 +403,7 @@ export default function Medications({ user: propUser, showToast: propShowToast }
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "14px" }}>
                     {medsInSlot.map((med) => (
                       <div
-                        key={med.id}
+                        key={med.id || med._id}
                         style={{
                           border: med.taken ? "1.5px solid #10B981" : "1.5px solid var(--border, #E2E8F0)",
                           background: med.taken ? "rgba(16, 185, 129, 0.08)" : "var(--color-card-bg, #FFFFFF)",
@@ -413,7 +420,9 @@ export default function Medications({ user: propUser, showToast: propShowToast }
                           </div>
 
                           <h3 style={{ margin: "0 0 4px 0", fontSize: "1.1rem", fontWeight: 800, color: "var(--text, #0F172A)" }}>{med.name}</h3>
-                          <p style={{ margin: "0 0 10px 0", fontSize: "0.875rem", color: "var(--blue, #0B4F8A)", fontWeight: 700 }}>Dosage: {med.dosage}</p>
+                          <p style={{ margin: "0 0 6px 0", fontSize: "0.875rem", color: "var(--blue, #0B4F8A)", fontWeight: 700 }}>
+                            Dosage: {med.dosage}{med.purpose ? ` • ${med.purpose}` : ""}
+                          </p>
 
                           <div style={{ background: "var(--color-subtle-bg, rgba(0,0,0,0.02))", padding: "8px 10px", borderRadius: "8px", fontSize: "12px", color: "var(--text, #475569)", marginBottom: "12px", border: "1px solid var(--border, transparent)" }}>
                             <strong>Directions:</strong> {med.instructions}
@@ -532,6 +541,35 @@ export default function Medications({ user: propUser, showToast: propShowToast }
               )}
 
               <div>
+                <label style={FIELD_LABEL}>Quick-Fill Common Medication / Condition</label>
+                <select
+                  value={selectedPreset}
+                  onChange={(e) => {
+                    const presetName = e.target.value;
+                    setSelectedPreset(presetName);
+                    const preset = COMMON_MEDICATIONS.find((m) => m.name === presetName);
+                    if (preset) {
+                      setNewMedName(preset.name);
+                      setNewMedDose(preset.dosage);
+                      setNewMedPeriod(preset.period);
+                      setNewMedTime(preset.time);
+                      setNewMedDoctor(preset.doctor);
+                      setNewMedPurpose(preset.purpose);
+                      setNewMedInstructions(preset.instructions);
+                    }
+                  }}
+                  style={FIELD_INPUT}
+                >
+                  <option value="">-- Select preset or enter custom below --</option>
+                  {COMMON_MEDICATIONS.map((m) => (
+                    <option key={m.name} value={m.name}>
+                      {m.name} ({m.dosage}) — {m.purpose}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label style={FIELD_LABEL}>Medicine Name *</label>
                 <input type="text" required placeholder="e.g. Amlodipine, Vitamin D3" value={newMedName} onChange={(e) => setNewMedName(e.target.value)} style={FIELD_INPUT} />
               </div>
@@ -559,8 +597,19 @@ export default function Medications({ user: propUser, showToast: propShowToast }
                 </div>
                 <div>
                   <label style={FIELD_LABEL}>Prescribing Doctor</label>
-                  <input type="text" placeholder="e.g. Dr. Manav Sharma" value={newMedDoctor} onChange={(e) => setNewMedDoctor(e.target.value)} style={FIELD_INPUT} />
+                  <select value={newMedDoctor} onChange={(e) => setNewMedDoctor(e.target.value)} style={FIELD_INPUT}>
+                    {DOCTORS.map((doc) => (
+                      <option key={doc.name} value={doc.name}>
+                        {doc.name} ({doc.specialty})
+                      </option>
+                    ))}
+                  </select>
                 </div>
+              </div>
+
+              <div>
+                <label style={FIELD_LABEL}>Condition / Purpose</label>
+                <input type="text" placeholder="e.g. Hypertension, Type 2 Diabetes, Migraine" value={newMedPurpose} onChange={(e) => setNewMedPurpose(e.target.value)} style={FIELD_INPUT} />
               </div>
 
               <div>

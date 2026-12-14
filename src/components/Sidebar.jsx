@@ -16,6 +16,7 @@ import {
   LogOut,
   Bell,
   Mail,
+  Stethoscope,
   User
 } from "lucide-react";
 
@@ -48,6 +49,11 @@ function Sidebar({ onOpenBookAppointment }) {
       to: "/appointments",
       name: "My Appointments",
       icon: <Calendar size={19} />
+    },
+    {
+      to: "/doctors",
+      name: "Find Doctors",
+      icon: <Stethoscope size={19} />
     },
     {
       to: "/reports",

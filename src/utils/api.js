@@ -64,9 +64,12 @@ export async function apiRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     let fallbackMsg = `Request failed (${response.status})`;
-    if (response.status === 502 || response.status === 504) {
+    if (response.status === 403 && !data.message && !data.error) {
       fallbackMsg =
-        'Cannot reach the Medix backend server on port 5000. Start it with: cd server && npm run dev';
+        'Backend returned 403 Forbidden (often caused on macOS if AirPlay Receiver is on port 5000 or the Express server is not running). Start the backend with: npm run server (port 5050).';
+    } else if (response.status === 502 || response.status === 504) {
+      fallbackMsg =
+        'Cannot reach the Medix backend server on port 5050. Start it with: npm run server';
     }
     const err = new Error(data.message || data.error || fallbackMsg);
     err.status = response.status;
