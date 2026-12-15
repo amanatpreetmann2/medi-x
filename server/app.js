@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { connectDB, isDatabaseConnected } from './config/db.js';
+import { protect } from './middleware/authMiddleware.js';
 import { seedDemoPatientsIfMissing } from './utils/seedDemoData.js';
 import authRoutes from './routes/authRoutes.js';
 import patientRoutes from './routes/patientRoutes.js';
@@ -65,7 +66,7 @@ app.get('/api/status', (_req, res) => {
 });
 
 // Optional SMTP Email delivery endpoint
-app.post('/api/send-email', async (req, res) => {
+app.post('/api/send-email', protect, async (req, res) => {
   const { to, subject, html, text } = req.body;
   if (!to || !subject) {
     return res.status(400).json({ error: 'Recipient address (to) and subject are required.' });
@@ -77,11 +78,10 @@ app.post('/api/send-email', async (req, res) => {
   const pass = process.env.SMTP_PASS;
 
   if (!host || !user || !pass) {
-    return res.status(200).json({
-      success: true,
-      mode: 'demo_logged',
-      message: 'SMTP credentials not set in server/.env. Notification recorded in Evaluation Demo Mode.',
-      timestamp: new Date().toISOString()
+    return res.status(503).json({
+      success: false,
+      mode: 'smtp_unconfigured',
+      message: 'SMTP is not configured. No email was sent.'
     });
   }
 
@@ -108,10 +108,11 @@ app.post('/api/send-email', async (req, res) => {
       message: `Email successfully delivered via SMTP to ${to}`
     });
   } catch (error) {
+    console.error('[SMTP Error]', error.message);
     return res.status(500).json({
       success: false,
-      error: error.message,
-      message: 'SMTP delivery failed. Check your email credentials in server/.env.'
+      mode: 'smtp_failed',
+      message: 'SMTP delivery failed. No email was sent; check the server email configuration.'
     });
   }
 });

@@ -32,7 +32,7 @@ npm --prefix server install
 
 ### 2. Configure the backend
 
-Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` and a long random `JWT_SECRET`. Keep real credentials out of Git. `CLIENT_URL` should include the local frontend origin; the example already includes Vite's default address.
+Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` and a long random `JWT_SECRET`. To send real email, also configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` for an SMTP account you control. Keep credentials out of Git and out of chat. `CLIENT_URL` should include the local frontend origin; the example already includes Vite's default address.
 
 ### 3. Start the backend
 
@@ -67,7 +67,7 @@ Open the local address printed by Vite. Vite forwards `/api` requests to `http:/
 
 ## Deployment
 
-The root `vercel.json` builds the frontend and rewrites `/api/*` to `api/index.js`, which initializes and serves the Express app. Configure the backend environment variables in the deployment platform, including `MONGODB_URI`, `JWT_SECRET`, and any required email settings. After deployment, check `/api/status`, then sign in and demonstrate one read and one write workflow.
+The root `vercel.json` builds the frontend and rewrites `/api/*` to `api/index.js`, which initializes and serves the Express app. Configure `MONGODB_URI`, `JWT_SECRET`, and the SMTP variables in the deployment platform's environment settings, then redeploy. Check `/api/status` and confirm `smtpConfigured` is `true`. The Email Notifications page only reports success when the SMTP endpoint confirms a live send; if SMTP is missing or fails, the app reports failure instead of claiming the email was sent. Email templates may contain fictional health details, so test only with demo data and an email address you control.
 
 ## Evaluation preparation
 
