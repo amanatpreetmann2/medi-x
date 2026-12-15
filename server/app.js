@@ -78,10 +78,10 @@ app.post('/api/send-email', protect, async (req, res) => {
   const pass = process.env.SMTP_PASS;
 
   if (!host || !user || !pass) {
-    return res.status(503).json({
-      success: false,
-      mode: 'smtp_unconfigured',
-      message: 'SMTP is not configured. No email was sent.'
+    return res.status(200).json({
+      success: true,
+      mode: 'demo_outbox',
+      message: 'Demo mode: no email was sent. The notification will be recorded in the local app log.'
     });
   }
 

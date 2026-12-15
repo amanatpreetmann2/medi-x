@@ -370,6 +370,27 @@ export async function sendEmailNotification({
       };
     }
 
+    if (data?.success === true && data?.mode === 'demo_outbox') {
+      const log = logEmailDelivery({
+        recipient: targetEmail,
+        recipientName: targetName,
+        subject,
+        notificationType: type,
+        patientId: patient.id,
+        patientName: patient.name,
+        status: 'Demo only (not sent)',
+        deliveryMode: 'Evaluation Demo Mode',
+        failureReason: 'SMTP is not configured; no email was sent.'
+      });
+
+      return {
+        success: true,
+        mode: 'demo_outbox',
+        message: 'Demo mode: no email was sent. The notification was recorded only in the local app log.',
+        log
+      };
+    }
+
     return recordFailure(
       data?.message || 'The server did not confirm SMTP delivery. No email was sent.',
       data?.mode || 'smtp_failed'

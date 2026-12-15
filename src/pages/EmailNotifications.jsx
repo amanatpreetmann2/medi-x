@@ -92,7 +92,7 @@ export default function EmailNotifications({ user, showToast }) {
     setEmailLogs(getEmailLogs());
 
     if (result.success) {
-      if (showToast) showToast(result.message, 'success');
+      if (showToast && result.mode !== "demo_outbox") showToast(result.message, 'success');
     } else if (showToast) {
       showToast(result.message, 'error');
     }
@@ -105,7 +105,7 @@ export default function EmailNotifications({ user, showToast }) {
         badge="Hospital Email Notification Engine"
         badgeIcon={Mail}
         title="Email Notifications Hub"
-        subtitle="Preview notification templates and send them through the configured SMTP account. Use fictional demo records and an email address you control."
+        subtitle="Preview templates with fictional demo records. In demo mode, notifications are logged locally and no email is sent."
         actions={
           /* Backend Status Badge */
           <div
@@ -132,7 +132,7 @@ export default function EmailNotifications({ user, showToast }) {
               <span style={{ fontSize: "11px", color: "#64748B" }}>
                 {serverStatus.smtpConfigured
                   ? "Delivering real emails via Nodemailer"
-                  : "Emails are not sent until SMTP is configured"}
+                  : "Demo mode: emails are not sent; notifications are logged locally"}
               </span>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function EmailNotifications({ user, showToast }) {
       />
 
       {/* DELIVERY FEEDBACK BANNER */}
-      {deliveryResult && (
+      {deliveryResult && deliveryResult.mode !== "demo_outbox" && (
         <div
           style={{
             padding: "16px 20px",
@@ -336,7 +336,9 @@ export default function EmailNotifications({ user, showToast }) {
             ) : (
               <>
                 <Send size={18} />
-                Send Notification to {activeRecipient.email}
+                {serverStatus.smtpConfigured
+                  ? `Send Notification to ${activeRecipient.email}`
+                  : "Record Demo Notification"}
               </>
             )}
           </button>
@@ -388,17 +390,17 @@ export default function EmailNotifications({ user, showToast }) {
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Clock size={18} color="var(--blue, #0B4F8A)" />
             <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 800, color: "var(--text, #0F172A)" }}>
-              Email Delivery Audit Log ({emailLogs.length})
+              Notification Log ({emailLogs.length})
             </h2>
           </div>
           <span style={{ fontSize: "12px", color: "var(--muted, #64748B)" }}>
-            Persistent delivery history recorded for evaluation audit
+            Demo entries are saved locally and are not emailed
           </span>
         </div>
 
         {emailLogs.length === 0 ? (
           <div style={{ padding: "30px", textAlign: "center", color: "var(--muted, #64748B)", background: "var(--color-subtle-bg, #F8FAFC)", borderRadius: "10px" }}>
-            <p style={{ margin: 0 }}>No emails have been sent yet in this session. Dispatch a test notification above!</p>
+            <p style={{ margin: 0 }}>No notification attempts are in the local log yet.</p>
           </div>
         ) : (
           <div style={{ overflowX: "auto" }}>
@@ -422,8 +424,18 @@ export default function EmailNotifications({ user, showToast }) {
                     <td style={{ padding: "10px 14px", color: "var(--text, #334155)" }}>{log.recipient}</td>
                     <td style={{ padding: "10px 14px", color: "var(--muted, #64748B)", textTransform: "capitalize" }}>{log.notificationType?.replace('_', ' ')}</td>
                     <td style={{ padding: "10px 14px" }}>
-                      <span style={{ background: "#DCFCE7", color: "#15803D", padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700 }}>
-                        {log.status}
+                      <span style={{
+                        background: log.deliveryMode === "Evaluation Outbox Log" || log.deliveryMode === "Evaluation Demo Mode"
+                          ? "#EFF6FF"
+                          : log.status === "Failed" ? "#FEF2F2" : "#DCFCE7",
+                        color: log.deliveryMode === "Evaluation Outbox Log" || log.deliveryMode === "Evaluation Demo Mode"
+                          ? "#1D4ED8"
+                          : log.status === "Failed" ? "#B91C1C" : "#15803D",
+                        padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700
+                      }}>
+                        {log.deliveryMode === "Evaluation Outbox Log" || log.deliveryMode === "Evaluation Demo Mode"
+                          ? "Demo only — not sent"
+                          : log.status}
                       </span>
                     </td>
                   </tr>
