@@ -15,7 +15,6 @@ import {
   Sparkles,
   ShieldAlert,
   ChevronRight,
-  AlertCircle,
   Loader2
 } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
@@ -40,6 +39,7 @@ import {
 } from "../store/slices/reportsSlice";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import RetryAlert from "../components/RetryAlert";
 
 function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propUser }) {
   const navigate = useNavigate();
@@ -61,6 +61,11 @@ function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propU
   const medsError = useSelector(selectMedicationsError);
   const reportsError = useSelector(selectReportsError);
   const apiError = apptsError || medsError || reportsError;
+  const retryFailedData = useCallback(() => {
+    if (apptsStatus === "failed") dispatch(fetchAppointments());
+    if (medsStatus === "failed") dispatch(fetchMedications());
+    if (reportsStatus === "failed") dispatch(fetchHealthRecords());
+  }, [apptsStatus, medsStatus, reportsStatus, dispatch]);
 
   const isLoading =
     (apptsStatus === "loading" || medsStatus === "loading" || reportsStatus === "loading") &&
@@ -172,12 +177,11 @@ function Dashboard({ setPage: propSetPage, showToast: propShowToast, user: propU
         </div>
       )}
 
-      {apiError && (
-        <div className="error-banner" style={{ marginTop: "16px" }} role="alert">
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{apiError}</span>
-        </div>
-      )}
+      <RetryAlert
+        message={apiError}
+        onRetry={retryFailedData}
+        style={{ marginTop: "16px" }}
+      />
 
       {/* Colorful Stats Cards Grid */}
       <div className="stats-container">

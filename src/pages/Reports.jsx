@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import ReportDetailsModal from "../components/ReportDetailsModal";
+import RetryAlert from "../components/RetryAlert";
 import {
   selectAllReports,
   selectAllVitals,
@@ -14,7 +15,6 @@ import { useToast } from "../context/ToastContext";
 
 import {
   Activity,
-  AlertCircle,
   Calendar,
   ChevronDown,
   ChevronLeft,
@@ -161,12 +161,11 @@ function Reports({ showToast: propShowToast }) {
         </div>
       )}
 
-      {reportsError && (
-        <div className="error-banner" style={{ marginBottom: "16px" }} role="alert">
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{reportsError}</span>
-        </div>
-      )}
+      <RetryAlert
+        message={reportsError}
+        onRetry={() => dispatch(fetchHealthRecords())}
+        style={{ marginBottom: "16px" }}
+      />
 
       {/* VITALS SUMMARY CARDS (Blood Pressure, Heart Rate, Glucose) */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px", marginBottom: "22px" }}>

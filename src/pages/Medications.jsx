@@ -5,6 +5,7 @@ import {
   Sparkles, Info, Calendar, FileText, X, Pill, CheckCircle2, AlertCircle, Loader2
 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import RetryAlert from "../components/RetryAlert";
 import { useSelector, useDispatch } from "react-redux";
 import {
   selectAllMedications,
@@ -228,12 +229,11 @@ export default function Medications({ user: propUser, showToast: propShowToast }
         </div>
       )}
 
-      {medsError && (
-        <div className="error-banner" style={{ marginTop: "16px" }} role="alert">
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{medsError}</span>
-        </div>
-      )}
+      <RetryAlert
+        message={medsError}
+        onRetry={() => dispatch(fetchMedications())}
+        style={{ marginTop: "16px" }}
+      />
 
       {/* SUMMARY DASHBOARD: PROGRESS & NEXT DOSE */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", margin: "20px 0 26px 0" }}>
