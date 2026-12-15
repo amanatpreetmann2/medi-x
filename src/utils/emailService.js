@@ -6,11 +6,11 @@
  * 3. Daily Medicine Schedule
  * 4. Patient Health & Vitals Summary
  *
- * Supports both Live SMTP delivery (via backend Nodemailer) and
- * Evaluation Demo Mode (recorded to outbox audit logs).
+ * Sends through backend Nodemailer and records the result in a local audit log.
  */
 
 import { logEmailDelivery } from './hospitalStore';
+import { apiRequest } from './api';
 
 export const NOTIFICATION_TYPES = [
   {
@@ -295,9 +295,8 @@ export function generateEmailContent({ type, patient, appointment, recipient }) 
 
 /**
  * Dispatch Email Notification
- * 1. Checks if backend server is accessible (for real SMTP delivery via Nodemailer).
- * 2. If backend is not available or SMTP not configured, executes Evaluation Demo Mode.
- * 3. Logs attempt and delivery status into the persistent audit trail.
+ * Sends through the authenticated backend SMTP endpoint. A missing backend or SMTP
+ * configuration is a failure; it must never be reported as a successful delivery.
  */
 export async function sendEmailNotification({
   type,
@@ -323,24 +322,34 @@ export async function sendEmailNotification({
     recipient: { name: targetName, email: targetEmail }
   });
 
-  // Try to deliver via backend Nodemailer endpoint
+  const recordFailure = (message, mode = 'smtp_failed') => {
+    const log = logEmailDelivery({
+      recipient: targetEmail,
+      recipientName: targetName,
+      subject,
+      notificationType: type,
+      patientId: patient.id,
+      patientName: patient.name,
+      status: 'Failed',
+      deliveryMode: mode,
+      failureReason: message
+    });
+
+    return { success: false, mode, message, log };
+  };
+
   try {
-    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-    const response = await fetch(`${apiBase}/api/send-email`, {
+    const data = await apiRequest('/api/send-email', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         to: targetEmail,
         subject,
         html,
-        text: plainText,
-        notificationType: type,
-        patientId: patient.id
+        text: plainText
       })
     });
 
-    if (response.ok) {
-      const data = await response.json();
+    if (data?.success === true && data?.mode === 'live_smtp') {
       const log = logEmailDelivery({
         recipient: targetEmail,
         recipientName: targetName,
@@ -348,7 +357,7 @@ export async function sendEmailNotification({
         notificationType: type,
         patientId: patient.id,
         patientName: patient.name,
-        status: 'Delivered (SMTP Live)',
+        status: 'Sent via SMTP',
         deliveryMode: 'Live Nodemailer SMTP',
         messageId: data.messageId || `msg_${Date.now()}`
       });
@@ -356,30 +365,19 @@ export async function sendEmailNotification({
       return {
         success: true,
         mode: 'live_smtp',
-        message: `Email successfully delivered via SMTP to ${targetEmail}`,
+        message: `Email sent through SMTP to ${targetEmail}`,
         log
       };
     }
-  } catch {
-    // Backend server not currently running; seamlessly utilize Evaluation Outbox Log
+
+    return recordFailure(
+      data?.message || 'The server did not confirm SMTP delivery. No email was sent.',
+      data?.mode || 'smtp_failed'
+    );
+  } catch (error) {
+    return recordFailure(
+      error.message || 'The email service is unavailable. No email was sent.',
+      error.data?.mode || (error.status ? 'smtp_failed' : 'smtp_unavailable')
+    );
   }
-
-  // Evaluation Outbox Simulation Delivery
-  const log = logEmailDelivery({
-    recipient: targetEmail,
-    recipientName: targetName,
-    subject,
-    notificationType: type,
-    patientId: patient.id,
-    patientName: patient.name,
-    status: 'Delivered',
-    deliveryMode: 'Evaluation Outbox Log (Demonstration Mode)'
-  });
-
-  return {
-    success: true,
-    mode: 'demo_logged',
-    message: `Evaluation Mode: Email delivered to hospital outbox log for ${targetEmail}`,
-    log
-  };
 }

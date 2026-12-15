@@ -48,9 +48,12 @@ export default function EmailNotifications({ user, showToast }) {
   useEffect(() => {
     const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
     fetch(`${apiBase}/api/status`)
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error('Email server status is unavailable.');
+        return res.json();
+      })
       .then(data => {
-        setServerStatus({ online: true, smtpConfigured: data.smtpConfigured, checked: true });
+        setServerStatus({ online: data.status === 'online', smtpConfigured: data.smtpConfigured === true, checked: true });
       })
       .catch(() => {
         setServerStatus({ online: false, smtpConfigured: false, checked: true });
@@ -90,6 +93,8 @@ export default function EmailNotifications({ user, showToast }) {
 
     if (result.success) {
       if (showToast) showToast(result.message, 'success');
+    } else if (showToast) {
+      showToast(result.message, 'error');
     }
   };
 
@@ -100,7 +105,7 @@ export default function EmailNotifications({ user, showToast }) {
         badge="Hospital Email Notification Engine"
         badgeIcon={Mail}
         title="Email Notifications Hub"
-        subtitle="Configure recipients, preview hospital-branded templates, and dispatch test notifications for evaluation."
+        subtitle="Preview notification templates and send them through the configured SMTP account. Use fictional demo records and an email address you control."
         actions={
           /* Backend Status Badge */
           <div
@@ -127,7 +132,7 @@ export default function EmailNotifications({ user, showToast }) {
               <span style={{ fontSize: "11px", color: "#64748B" }}>
                 {serverStatus.smtpConfigured
                   ? "Delivering real emails via Nodemailer"
-                  : "Emails securely recorded in persistent outbox"}
+                  : "Emails are not sent until SMTP is configured"}
               </span>
             </div>
           </div>

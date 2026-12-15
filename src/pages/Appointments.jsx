@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
+import RetryAlert from "../components/RetryAlert";
 import {
   Calendar,
   Clock,
@@ -11,7 +12,6 @@ import {
   CalendarCheck,
   CalendarX,
   CalendarDays,
-  AlertCircle,
   Loader2
 } from "lucide-react";
 import { sendEmailNotification } from "../utils/emailService";
@@ -126,12 +126,13 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
       notify(`✓ Appointment rescheduled to ${newDate} at ${newTime}`);
 
       if (sendEmailPrompt && patient) {
-        sendEmailNotification({
+        const emailResult = await sendEmailNotification({
           type: 'appointment_confirmation',
           patient,
           appointment: { ...rescheduleModalAppt, date: newDate, time: newTime },
           recipient: { name: patient.name, email: patient.email }
         });
+        if (!emailResult.success) notify(emailResult.message, "error");
       }
     } catch (err) {
       notify(err || "Failed to reschedule appointment", "error");
@@ -173,12 +174,13 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
       notify(`✓ Appointment booked with ${bookDoctor} on ${bookDate}`);
 
       if (sendEmailPrompt && patient) {
-        sendEmailNotification({
+        const emailResult = await sendEmailNotification({
           type: 'appointment_confirmation',
           patient,
           appointment: appointmentData,
           recipient: { name: patient.name, email: patient.email }
         });
+        if (!emailResult.success) notify(emailResult.message, "error");
       }
     } catch (err) {
       notify(err || "Failed to book appointment", "error");
@@ -251,12 +253,11 @@ export default function Appointments({ user: propUser, showToast: propShowToast 
         </div>
       )}
 
-      {apptsError && (
-        <div className="error-banner" style={{ marginBottom: "16px" }} role="alert">
-          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{apptsError}</span>
-        </div>
-      )}
+      <RetryAlert
+        message={apptsError}
+        onRetry={() => dispatch(fetchAppointments())}
+        style={{ marginBottom: "16px" }}
+      />
 
       {/* TABS: UPCOMING & PAST (Unified Divider Spacing) */}
       <div className="medix-tabs-divider">
