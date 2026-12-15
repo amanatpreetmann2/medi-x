@@ -33,7 +33,7 @@ describe('sendEmailNotification', () => {
     vi.unstubAllGlobals();
   });
 
-  it('does not report the old demo_logged response as a real send', async () => {
+  it('records the old demo_logged response locally without claiming an email was sent', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
       success: true,
       mode: 'demo_logged',
@@ -46,9 +46,10 @@ describe('sendEmailNotification', () => {
       recipient: { name: patient.name, email: patient.email }
     });
 
-    expect(result.success).toBe(false);
-    expect(result.mode).toBe('demo_logged');
-    expect(getEmailLogs()[0].status).toBe('Failed');
+    expect(result.success).toBe(true);
+    expect(result.mode).toBe('demo_outbox');
+    expect(result.message).toMatch(/no email was sent/i);
+    expect(getEmailLogs()[0].status).toBe('Demo only (not sent)');
   });
 
   it('reports an unconfigured SMTP server as a failure', async () => {

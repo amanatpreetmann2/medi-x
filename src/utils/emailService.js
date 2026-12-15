@@ -338,6 +338,27 @@ export async function sendEmailNotification({
     return { success: false, mode, message, log };
   };
 
+  const recordDemo = () => {
+    const log = logEmailDelivery({
+      recipient: targetEmail,
+      recipientName: targetName,
+      subject,
+      notificationType: type,
+      patientId: patient.id,
+      patientName: patient.name,
+      status: 'Demo only (not sent)',
+      deliveryMode: 'Evaluation Demo Mode',
+      failureReason: 'SMTP is not configured; no email was sent.'
+    });
+
+    return {
+      success: true,
+      mode: 'demo_outbox',
+      message: 'Demo mode: no email was sent. The notification was recorded only in the local app log.',
+      log
+    };
+  };
+
   try {
     const data = await apiRequest('/api/send-email', {
       method: 'POST',
@@ -370,25 +391,8 @@ export async function sendEmailNotification({
       };
     }
 
-    if (data?.success === true && data?.mode === 'demo_outbox') {
-      const log = logEmailDelivery({
-        recipient: targetEmail,
-        recipientName: targetName,
-        subject,
-        notificationType: type,
-        patientId: patient.id,
-        patientName: patient.name,
-        status: 'Demo only (not sent)',
-        deliveryMode: 'Evaluation Demo Mode',
-        failureReason: 'SMTP is not configured; no email was sent.'
-      });
-
-      return {
-        success: true,
-        mode: 'demo_outbox',
-        message: 'Demo mode: no email was sent. The notification was recorded only in the local app log.',
-        log
-      };
+    if (data?.success === true && ['demo_outbox', 'demo_logged'].includes(data?.mode)) {
+      return recordDemo();
     }
 
     return recordFailure(
@@ -396,6 +400,10 @@ export async function sendEmailNotification({
       data?.mode || 'smtp_failed'
     );
   } catch (error) {
+    if (['demo_outbox', 'demo_logged', 'smtp_unconfigured'].includes(error.data?.mode)) {
+      return recordDemo();
+    }
+
     return recordFailure(
       error.message || 'The email service is unavailable. No email was sent.',
       error.data?.mode || (error.status ? 'smtp_failed' : 'smtp_unavailable')

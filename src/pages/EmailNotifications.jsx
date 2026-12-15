@@ -140,7 +140,7 @@ export default function EmailNotifications({ user, showToast }) {
       />
 
       {/* DELIVERY FEEDBACK BANNER */}
-      {deliveryResult && deliveryResult.mode !== "demo_outbox" && (
+      {deliveryResult && !["demo_outbox", "demo_logged", "smtp_unconfigured"].includes(deliveryResult.mode) && (
         <div
           style={{
             padding: "16px 20px",
